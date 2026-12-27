@@ -3,7 +3,7 @@ import { Elysia } from "elysia";
 import { env } from "./env";
 import { AppError } from "./lib/errors";
 import { requestIp } from "./middleware/auth";
-import { enforceRateLimit } from "./services/rate-limit";
+import { enforceRateLimit, GLOBAL_RATE_LIMIT, NETWORK_RATE_LIMIT, networkIdentity } from "./services/rate-limit";
 import { auditRoutes } from "./routes/audit";
 import { accountRoutes } from "./routes/account";
 import { authRoutes } from "./routes/auth";
@@ -87,7 +87,11 @@ export const app = new Elysia({ name: "pusara-api" })
     if (request.method === "OPTIONS" || pathname === "/api/health" || pathname === "/api/health/ready") return;
 
     try {
-      await enforceRateLimit("global", requestIp(request, server as never), 300, 60);
+      // Dua lapis longgar: circuit breaker global dan batas per jaringan /24 agar satu IP
+      // tidak menghabiskan kuota pengguna lain di balik NAT/server SvelteKit yang sama.
+      await enforceRateLimit("global", "all", GLOBAL_RATE_LIMIT.limit, GLOBAL_RATE_LIMIT.windowSeconds);
+      const ip = requestIp(request, server as never);
+      await enforceRateLimit("network", networkIdentity(ip), NETWORK_RATE_LIMIT.limit, NETWORK_RATE_LIMIT.windowSeconds);
     } catch (error) {
       if (error instanceof AppError) {
         const retryAfter = Number(error.details?.retryAfterSeconds ?? 60);

@@ -7,7 +7,20 @@ import { invalidateCaches } from "../src/services/cache";
 import { runBillingSweep } from "../src/jobs/billing-sweep";
 import { addDays, todayIn } from "../src/lib/dates";
 import { currentTotpStep, totpCode } from "../src/lib/totp";
-import { closeRedis } from "../src/redis";
+import { closeRedis, redis } from "../src/redis";
+import {
+  ACCOUNT_FAILURE_LIMIT,
+  accountFailureKey,
+  accountLevelKey,
+  accountLockKey,
+  accountLockRemaining,
+  GLOBAL_RATE_LIMIT,
+  LOGIN_IP_BURST_LIMIT,
+  LOGIN_IP_LIMIT,
+  NETWORK_RATE_LIMIT,
+  networkIdentity,
+  TWO_FACTOR_VERIFY_LIMIT,
+} from "../src/services/rate-limit";
 
 interface ApiResult {
   status: number;
@@ -1517,5 +1530,149 @@ describe("pengaturan akun & two-factor authentication", () => {
 
     const unauthenticated = await api("GET", "/auth/profile");
     expect(unauthenticated.status).toBe(401);
+  });
+});
+
+describe("rate limit longgar & lockout brute force per akun", () => {
+  async function clearAccountKeys(email: string) {
+    await redis.del(accountFailureKey(email), accountLockKey(email), accountLevelKey(email));
+  }
+
+  test("batas global dan jaringan longgar; login dan 2FA memakai batas wajar", () => {
+    expect(GLOBAL_RATE_LIMIT.limit).toBeGreaterThanOrEqual(20_000);
+    expect(GLOBAL_RATE_LIMIT.windowSeconds).toBe(60);
+    expect(NETWORK_RATE_LIMIT.limit).toBeGreaterThanOrEqual(3_000);
+    expect(NETWORK_RATE_LIMIT.windowSeconds).toBe(60);
+    expect(LOGIN_IP_LIMIT).toEqual({ limit: 10, windowSeconds: 60 });
+    expect(LOGIN_IP_BURST_LIMIT).toEqual({ limit: 5, windowSeconds: 10 });
+    expect(TWO_FACTOR_VERIFY_LIMIT).toEqual({ limit: 10, windowSeconds: 600 });
+    expect(ACCOUNT_FAILURE_LIMIT).toBe(10);
+
+    expect(networkIdentity("203.0.113.45")).toBe("203.0.113.0/24");
+    expect(networkIdentity("::ffff:203.0.113.45")).toBe("203.0.113.0/24");
+    expect(networkIdentity("2001:db8:1234:5678:9abc::1")).toBe("2001:db8:1234:5678::/64");
+    expect(networkIdentity("unknown")).toBe("unknown");
+  });
+
+  test("10 kegagalan login mengunci akun 15 menit lalu 1 jam dan 24 jam, tanpa membocorkan akun", async () => {
+    const email = "lockout.uji@pusarasejahtera.id";
+    await clearAccountKeys(email);
+    try {
+      for (let i = 0; i < 9; i++) {
+        const res = await login(email, "salah-terus");
+        expect(res.status).toBe(401);
+        expect(res.json.message).toBe("Email atau kata sandi salah.");
+      }
+      expect(await accountLockRemaining(email)).toBe(0);
+
+      const tenth = await login(email, "salah-terus");
+      expect(tenth.status).toBe(401);
+      const firstLock = await accountLockRemaining(email);
+      expect(firstLock).toBeGreaterThan(15 * 60 - 10);
+      expect(firstLock).toBeLessThanOrEqual(15 * 60);
+
+      const blocked = await login(email, "salah-terus");
+      expect(blocked.status).toBe(429);
+      expect(blocked.json.code).toBe("RATE_LIMITED");
+      expect(blocked.json.message).toBe("Terlalu banyak percobaan masuk. Coba lagi beberapa saat lagi.");
+      expect(blocked.json.message).not.toContain("pusarasejahtera");
+      expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThan(0);
+
+      // Lock berakhir: 10 kegagalan berikutnya menaikkan durasi ke 1 jam.
+      await redis.del(accountLockKey(email));
+      for (let i = 0; i < 9; i++) {
+        expect((await login(email, "salah-terus")).status).toBe(401);
+      }
+      expect((await login(email, "salah-terus")).status).toBe(401);
+      const secondLock = await accountLockRemaining(email);
+      expect(secondLock).toBeGreaterThan(60 * 60 - 10);
+      expect(secondLock).toBeLessThanOrEqual(60 * 60);
+
+      // Pengulangan berikutnya menjadi 24 jam.
+      await redis.del(accountLockKey(email));
+      for (let i = 0; i < 9; i++) {
+        expect((await login(email, "salah-terus")).status).toBe(401);
+      }
+      expect((await login(email, "salah-terus")).status).toBe(401);
+      const thirdLock = await accountLockRemaining(email);
+      expect(thirdLock).toBeGreaterThan(24 * 60 * 60 - 10);
+      expect(thirdLock).toBeLessThanOrEqual(24 * 60 * 60);
+    } finally {
+      await clearAccountKeys(email);
+    }
+  });
+
+  test("login berhasil mereset penghitung kegagalan akun", async () => {
+    const email = "lockout.reset@pusarasejahtera.id";
+    const password = "ResetLock2026!";
+    const created = await api("POST", "/users", {
+      token: tokens.developer,
+      body: { name: "Uji Reset Lockout", email: email.toUpperCase(), password, role: "finance" },
+    });
+    expect(created.status).toBe(201);
+    await clearAccountKeys(email);
+    try {
+      for (let i = 0; i < 9; i++) {
+        expect((await login(email, "salah-terus")).status).toBe(401);
+      }
+      const ok = await login(email.toUpperCase(), password);
+      expect(ok.status).toBe(200);
+      expect(await accountLockRemaining(email)).toBe(0);
+
+      // Setelah reset, 9 kegagalan baru belum boleh mengunci akun.
+      for (let i = 0; i < 9; i++) {
+        expect((await login(email, "salah-terus")).status).toBe(401);
+      }
+      expect(await accountLockRemaining(email)).toBe(0);
+      expect((await login(email, "salah-terus")).status).toBe(401);
+      expect(await accountLockRemaining(email)).toBeGreaterThan(0);
+    } finally {
+      await clearAccountKeys(email);
+    }
+  });
+
+  test("kegagalan verifikasi 2FA ikut mengunci akun", async () => {
+    const email = "lockout.2fa@pusarasejahtera.id";
+    const password = "ResetLock2026!";
+    await clearAccountKeys(email);
+    try {
+      const created = await api("POST", "/users", {
+        token: tokens.developer,
+        body: { name: "Uji Lockout 2FA", email, password, role: "finance" },
+      });
+      expect(created.status).toBe(201);
+      const first = await login(email, password);
+      expect(first.status).toBe(200);
+      const setup = await api("POST", "/auth/2fa/setup", { token: first.json.token, body: { password } });
+      expect(setup.status).toBe(200);
+      const enabled = await api("POST", "/auth/2fa/enable", {
+        token: first.json.token,
+        body: { code: totpCode(setup.json.secret, currentTotpStep()) },
+      });
+      expect(enabled.status).toBe(200);
+
+      const challenged = await login(email, password);
+      expect(challenged.status).toBe(200);
+      expect(challenged.json.twoFactorRequired).toBe(true);
+      const challengeToken = challenged.json.challengeToken;
+      for (let i = 0; i < 9; i++) {
+        const bad = await api("POST", "/auth/2fa/verify", { body: { challengeToken, code: "invalid-code" } });
+        expect(bad.status).toBe(401);
+        expect(bad.json.code).toBe("INVALID_TWO_FACTOR_CODE");
+      }
+      expect(await accountLockRemaining(email)).toBe(0);
+      const tenth = await api("POST", "/auth/2fa/verify", { body: { challengeToken, code: "invalid-code" } });
+      expect(tenth.status).toBe(401);
+      expect(await accountLockRemaining(email)).toBeGreaterThan(0);
+
+      const lockedVerify = await api("POST", "/auth/2fa/verify", { body: { challengeToken, code: "invalid-code" } });
+      expect(lockedVerify.status).toBe(429);
+      expect(lockedVerify.json.code).toBe("RATE_LIMITED");
+      const lockedLogin = await login(email, password);
+      expect(lockedLogin.status).toBe(429);
+      expect(lockedLogin.json.message).toBe("Terlalu banyak percobaan masuk. Coba lagi beberapa saat lagi.");
+    } finally {
+      await clearAccountKeys(email);
+    }
   });
 });

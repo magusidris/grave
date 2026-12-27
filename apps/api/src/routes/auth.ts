@@ -2,13 +2,21 @@ import { Elysia } from "elysia";
 import { env, redisKey } from "../env";
 import { sql } from "../db/client";
 import { decryptText, randomToken, sha256Hex, verifyPassword } from "../lib/crypto";
-import { AppError } from "../lib/errors";
+import { AppError, tooManyRequests } from "../lib/errors";
 import { recoveryCodeMatches, verifyTotp } from "../lib/totp";
 import { asBody, Checker } from "../lib/validate";
 import { extractToken, requestIp, requireUser, sessionRedisKey, type Role } from "../middleware/auth";
 import { redis } from "../redis";
 import { writeAudit } from "../services/audit";
-import { enforceRateLimit } from "../services/rate-limit";
+import {
+  accountLockRemaining,
+  clearAccountFailures,
+  enforceRateLimit,
+  LOGIN_IP_BURST_LIMIT,
+  LOGIN_IP_LIMIT,
+  recordAccountFailure,
+  TWO_FACTOR_VERIFY_LIMIT,
+} from "../services/rate-limit";
 import {
   issueSession,
   revokeSessionToken,
@@ -19,6 +27,7 @@ import {
 import { getActiveSite } from "../services/site";
 
 const INVALID_CREDENTIALS = "Email atau kata sandi salah.";
+const TOO_MANY_LOGIN_ATTEMPTS = "Terlalu banyak percobaan masuk. Coba lagi beberapa saat lagi.";
 const CHALLENGE_TTL_SECONDS = 5 * 60;
 const CHALLENGE_EXPIRED = "Sesi verifikasi sudah berakhir. Silakan masuk ulang.";
 
@@ -41,7 +50,12 @@ export const authRoutes = new Elysia({ tags: ["auth"] })
     checker.assumeOk();
     const normalizedEmail = email!.toLowerCase();
     const ip = requestIp(request, server as never);
-    await enforceRateLimit("login", `${ip}:${normalizedEmail}`, 10, 15 * 60);
+    await enforceRateLimit("login-ip-burst", ip, LOGIN_IP_BURST_LIMIT.limit, LOGIN_IP_BURST_LIMIT.windowSeconds);
+    await enforceRateLimit("login-ip", ip, LOGIN_IP_LIMIT.limit, LOGIN_IP_LIMIT.windowSeconds);
+
+    // Lock per akun independen dari IP: berlaku juga untuk email yang tidak terdaftar agar tidak membocorkan keberadaan akun.
+    const lockRemaining = await accountLockRemaining(normalizedEmail);
+    if (lockRemaining > 0) throw tooManyRequests(TOO_MANY_LOGIN_ATTEMPTS, lockRemaining);
 
     const [user] = await sql<LoginUserRow[]>`
       select id, site_id, name, email, password_hash, role, is_active
@@ -49,6 +63,7 @@ export const authRoutes = new Elysia({ tags: ["auth"] })
 
     const passwordOk = user ? await verifyPassword(password!, user.password_hash) : false;
     if (!user || !passwordOk || !user.is_active) {
+      await recordAccountFailure(normalizedEmail);
       if (user) {
         await writeAudit(sql, {
           siteId: user.site_id,
@@ -80,6 +95,7 @@ export const authRoutes = new Elysia({ tags: ["auth"] })
       return { twoFactorRequired: true, challengeToken, expiresAt: expiresAt.toISOString() };
     }
 
+    await clearAccountFailures(normalizedEmail);
     let session;
     try {
       session = await issueSession(user);
@@ -113,7 +129,12 @@ export const authRoutes = new Elysia({ tags: ["auth"] })
     const code = checker.string(data, "code", "Kode verifikasi", { required: true, max: 40 });
     checker.assumeOk();
     const ip = requestIp(request, server as never);
-    await enforceRateLimit("2fa-verify", `${ip}:${sha256Hex(challengeToken!).slice(0, 16)}`, 10, 10 * 60);
+    await enforceRateLimit(
+      "2fa-verify",
+      sha256Hex(challengeToken!),
+      TWO_FACTOR_VERIFY_LIMIT.limit,
+      TWO_FACTOR_VERIFY_LIMIT.windowSeconds,
+    );
 
     const challengeKey = redisKey("2fa", sha256Hex(challengeToken!));
     let userId: string | null;
@@ -132,6 +153,9 @@ export const authRoutes = new Elysia({ tags: ["auth"] })
       await redis.del(challengeKey).catch(() => {});
       throw new AppError(401, "TWO_FACTOR_CHALLENGE_EXPIRED", CHALLENGE_EXPIRED);
     }
+
+    const lockRemaining = await accountLockRemaining(user.email);
+    if (lockRemaining > 0) throw tooManyRequests(TOO_MANY_LOGIN_ATTEMPTS, lockRemaining);
 
     const [setting] = await sql<{ secret_encrypted: string | null; enabled_at: Date | null; last_used_step: string | null }[]>`
       select secret_encrypted, enabled_at, last_used_step from user_two_factor_settings where user_id = ${user.id} limit 1`;
@@ -162,6 +186,7 @@ export const authRoutes = new Elysia({ tags: ["auth"] })
     }
 
     if (!method) {
+      await recordAccountFailure(user.email);
       await writeAudit(sql, {
         siteId: user.site_id,
         actorId: user.id,
@@ -182,6 +207,7 @@ export const authRoutes = new Elysia({ tags: ["auth"] })
         where user_id = ${user.id} and (last_used_step is null or last_used_step < ${matchedStep})`;
     }
     await redis.del(challengeKey).catch(() => {});
+    await clearAccountFailures(user.email);
 
     let session;
     try {

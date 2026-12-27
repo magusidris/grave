@@ -57,18 +57,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem, type Title } from '@/types';
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { type BreadcrumbItem, type Paginator, type Title } from '@/types';
+import { Head, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
-const page = usePage();
-
-const props = defineProps<{
-    titles: Title[];
-    errors: object;
+defineProps<{
+    titles: Paginator<Title>;
+    errors: Record<string, string>;
 }>();
 
-const search = ref(new URL(window.location.href).searchParams.get('q'));
+const search = ref(new URL(window.location.href).searchParams.get('q') ?? '');
 
 const handleSearch = () => {
     router.get(

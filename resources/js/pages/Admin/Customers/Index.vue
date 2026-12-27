@@ -22,7 +22,7 @@
                             <TableRow>
                                 <TableHead> Name </TableHead>
                                 <TableHead> Email Address </TableHead>
-                                <TableHead> Roles </TableHead>
+                                <TableHead> Phone </TableHead>
                                 <TableHead class="w-[20em] text-center"> Actions </TableHead>
                             </TableRow>
                         </TableHeader>
@@ -35,9 +35,7 @@
                                     {{ value.email }}
                                 </TableCell>
                                 <TableCell class="content-start">
-                                    <Badge variant="secondary">
-                                        {{ value.roles[0].name }}
-                                    </Badge>
+                                    {{ value.phone }}
                                 </TableCell>
                                 <TableCell class="content-start text-center">
                                     <Button class="mr-2 bg-green-600 hover:bg-green-700" size="sm" as-child
@@ -78,27 +76,24 @@ import AlertDialog from '@/components/AlertDialog.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import Icon from '@/components/Icon.vue';
 import Pagination from '@/components/Pagination.vue';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import iziToast from 'izitoast';
 
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem, type Identity } from '@/types';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { type BreadcrumbItem, type Customer, type Paginator } from '@/types';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
 import 'izitoast/dist/css/iziToast.min.css';
 
-const page = usePage();
-
-const props = defineProps<{
-    customers: Identity[];
-    errors: object;
+defineProps<{
+    customers: Paginator<Customer>;
+    errors: Record<string, string>;
 }>();
 
-const search = ref(new URL(window.location.href).searchParams.get('q'));
+const search = ref(new URL(window.location.href).searchParams.get('q') ?? '');
 
 const handleSearch = () => {
     router.get(
@@ -125,7 +120,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-const handleConfirmDelete = (customer: Identity) => {
+const handleConfirmDelete = (customer: Customer) => {
     router.delete(route('admin.customers.destroy', customer.id), {
         preserveState: true,
         onSuccess: () => {

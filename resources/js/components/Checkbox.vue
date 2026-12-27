@@ -1,34 +1,31 @@
-<script setup>
-import { computed } from "vue";
+<script setup lang="ts">
+import { computed } from 'vue';
 
-const emit = defineEmits(["update:checked"]);
+const emit = defineEmits<{
+    (e: 'update:checked', value: boolean | unknown[]): void;
+}>();
 
-const props = defineProps({
-    checked: {
-        type: [Array, Boolean],
-        required: true,
+const props = withDefaults(
+    defineProps<{
+        checked: boolean | unknown[];
+        value?: string | number | null;
+    }>(),
+    {
+        value: null,
     },
-    value: {
-        default: null,
-    },
-});
+);
 
 const proxyChecked = computed({
     get() {
         return props.checked;
     },
 
-    set(val) {
-        emit("update:checked", val);
+    set(val: boolean | unknown[]) {
+        emit('update:checked', val);
     },
 });
 </script>
 
 <template>
-    <input
-        type="checkbox"
-        :value="value"
-        v-model="proxyChecked"
-        class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500"
-    />
+    <input type="checkbox" :value="value" v-model="proxyChecked" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500" />
 </template>

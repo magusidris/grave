@@ -40,57 +40,47 @@ const alertConfirmColor = {
 
 const alertCancelColor = {
     success: '!bg-green-100 !text-green-800 hover:!bg-green-200',
-    error: '!bg-green-100 !text-green-800 hover:!bg-green-200',
+    error: '!bg-red-100 !text-red-800 hover:!bg-red-200',
     warning: '!bg-gray-100 !text-gray-800 hover:!bg-gray-200',
     info: '!bg-gray-100 !text-gray-800 hover:!bg-gray-200',
     question: '!bg-gray-100 !text-gray-800 hover:!bg-gray-200',
 };
 
-const props = defineProps({
-    iconTrigger: {
-        type: String,
-        default: 'fa6-solid:trash',
+type AlertType = keyof typeof iconCode;
+
+const props = withDefaults(
+    defineProps<{
+        iconTrigger?: string;
+        textTrigger?: string;
+        title: string;
+        description: string;
+        cancelText?: string;
+        confirmText?: string;
+        type?: AlertType;
+    }>(),
+    {
+        iconTrigger: 'fa6-solid:trash',
+        textTrigger: 'Delete',
+        cancelText: 'Cancel',
+        confirmText: 'Confirm',
+        type: 'success',
     },
-    textTrigger: {
-        type: String,
-        default: 'Delete',
-    },
-    title: {
-        type: String,
-        required: true,
-    },
-    description: {
-        type: String,
-        required: true,
-    },
-    cancelText: {
-        type: String,
-        default: 'Cancel',
-    },
-    confirmText: {
-        type: String,
-        default: 'Confirm',
-    },
-    type: {
-        type: String,
-        default: 'success',
-    },
-});
+);
 
 const selectedIconColor = computed(() => {
-    return props.type?.success ?? `${alertIconColor[props.type]}`;
+    return alertIconColor[props.type];
 });
 
 const selectedIcon = computed(() => {
-    return props.type?.success ?? `${iconCode[props.type]}`;
+    return iconCode[props.type];
 });
 
 const selectedConfirmColor = computed(() => {
-    return props.type?.success ?? `${alertConfirmColor[props.type]}`;
+    return alertConfirmColor[props.type];
 });
 
 const selectedCancelColor = computed(() => {
-    return props.type?.success ?? `${alertCancelColor[props.type]}`;
+    return alertCancelColor[props.type];
 });
 
 defineEmits(['confirm']);

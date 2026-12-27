@@ -88,22 +88,20 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem, type Type } from '@/types';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { type BreadcrumbItem, type Paginator, type Type } from '@/types';
+import { Head, Link, router } from '@inertiajs/vue3';
 
 import iziToast from 'izitoast';
 
 import 'izitoast/dist/css/iziToast.min.css';
 import { ref } from 'vue';
 
-usePage();
-
 defineProps<{
-    types: Type[];
-    errors: object;
+    types: Paginator<Type>;
+    errors: Record<string, string>;
 }>();
 
-const search = ref(new URL(window.location.href).searchParams.get('q'));
+const search = ref(new URL(window.location.href).searchParams.get('q') ?? '');
 
 const handleSearch = () => {
     router.get(

@@ -84,14 +84,7 @@
                     <div class="mr-3 inline-flex" v-for="(value, id) in roles" :key="id">
                         <div class="flex items-center space-x-2">
                             <label class="label cursor-pointer space-x-2 select-none" :for="`check-${value.id}`">
-                                <input
-                                    type="checkbox"
-                                    checked="checked"
-                                    class="checkbox"
-                                    v-model="form.roles"
-                                    :value="value.name"
-                                    :id="`check-${value.id}`"
-                                />
+                                <input type="checkbox" class="checkbox" v-model="form.roles" :value="value.name" :id="`check-${value.id}`" />
                                 <span class="label-text">{{ value.name }}</span>
                             </label>
                         </div>
@@ -113,30 +106,28 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem } from '@/types';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { type BreadcrumbItem, type Role, type SelectOption, type Title } from '@/types';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 
 const onSubmit = () => {
     form.post('/admin/management/users', {
         onSuccess: () => form.reset(),
     });
 };
-const page = usePage();
-
 defineProps<{
-    titles: Array;
-    roles: Array;
-    errors: object;
+    titles: Title[];
+    roles: Role[];
+    errors: Record<string, string>;
 }>();
 
 const form = useForm({
-    title: '',
+    title: null as SelectOption | null,
     name: '',
     email: '',
     phone: '',
     password: '',
     password_confirmation: '',
-    roles: [],
+    roles: [] as string[],
 });
 
 const info = { title: 'Create User', description: 'Create a new user' };

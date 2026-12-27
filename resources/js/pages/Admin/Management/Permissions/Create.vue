@@ -18,22 +18,6 @@
                         />
                         <InputError class="mt-2" :message="form.errors.name" />
                     </div>
-                    <hr />
-                    <div class="mr-3 inline-flex" v-for="(value, id) in permissions" :key="id">
-                        <div class="flex items-center space-x-2">
-                            <label class="label cursor-pointer space-x-2 select-none" :for="`check-${value.id}`">
-                                <input
-                                    type="checkbox"
-                                    checked="checked"
-                                    class="checkbox"
-                                    v-model="form.permissions"
-                                    :value="value.name"
-                                    :id="`check-${value.id}`"
-                                />
-                                <span class="label-text">{{ value.name }}</span>
-                            </label>
-                        </div>
-                    </div>
                     <div class="mt-4 flex items-center gap-2">
                         <Button class="bg-teal-600 hover:bg-teal-700" type="submit"> Save </Button>
                         <Button as-child><Link href="/admin/management/permissions">Batal</Link></Button>
@@ -51,17 +35,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 
 const onSubmit = () => {
     form.post('/admin/management/permissions', {
         onSuccess: () => form.reset(),
     });
 };
-const page = usePage();
-
 defineProps<{
-    errors: object;
+    errors: Record<string, string>;
 }>();
 
 const form = useForm({

@@ -49,18 +49,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem, type Province } from '@/types';
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { type BreadcrumbItem, type Paginator, type Province } from '@/types';
+import { Head, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
-const page = usePage();
-
-const props = defineProps<{
-    provinces: Province[];
-    errors: object;
+defineProps<{
+    provinces: Paginator<Province>;
+    errors: Record<string, string>;
 }>();
 
-const search = ref(new URL(window.location.href).searchParams.get('q'));
+const search = ref(new URL(window.location.href).searchParams.get('q') ?? '');
 
 const handleSearch = () => {
     router.get(

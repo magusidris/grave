@@ -3,19 +3,18 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
-use App\Models\MasterTitle;
-use App\Models\UserIdentity;
-use Spatie\Permission\Traits\HasRoles;
-use Illuminate\Notifications\Notifiable;
-use Illuminate\Database\Eloquent\Relations\MorphOne;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable, HasRoles;
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, HasRoles, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -28,6 +27,13 @@ class User extends Authenticatable
         'name',
         'email',
         'phone',
+        'identity_photo',
+        'identity_type_id',
+        'identity_number',
+        'province_id',
+        'city_id',
+        'subdistrict_id',
+        'address',
         'password',
     ];
 
@@ -68,8 +74,6 @@ class User extends Authenticatable
 
     /**
      * identity
-     *
-     * @return MorphOne
      */
     public function identity(): MorphOne
     {
@@ -78,8 +82,6 @@ class User extends Authenticatable
 
     /**
      * title
-     *
-     * @return BelongsTo
      */
     public function title(): BelongsTo
     {

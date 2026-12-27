@@ -55,24 +55,22 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem } from '@/types';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { type BreadcrumbItem, type Cluster } from '@/types';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 
 const onSubmit = () => {
     form.post(`/admin/products/clusters/${props.cluster.id}/blocks`, {
         onSuccess: () => form.reset(),
     });
 };
-usePage();
-
 const props = defineProps<{
-    cluster: object;
-    clusters: object;
-    errors: object;
+    cluster: Cluster;
+    clusters: Cluster[];
+    errors: Record<string, string>;
 }>();
 
 const form = useForm({
-    cluster: '',
+    cluster: '' as string | number,
     name: '',
     description: '',
 });

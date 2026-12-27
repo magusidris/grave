@@ -22,14 +22,7 @@
                     <div class="mr-3 inline-flex" v-for="(value, id) in permissions" :key="id">
                         <div class="flex items-center space-x-2">
                             <label class="label cursor-pointer space-x-2 select-none" :for="`check-${value.id}`">
-                                <input
-                                    type="checkbox"
-                                    checked="checked"
-                                    class="checkbox"
-                                    v-model="form.permissions"
-                                    :value="value.name"
-                                    :id="`check-${value.id}`"
-                                />
+                                <input type="checkbox" class="checkbox" v-model="form.permissions" :value="value.name" :id="`check-${value.id}`" />
                                 <span class="label-text">{{ value.name }}</span>
                             </label>
                         </div>
@@ -50,24 +43,22 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem } from '@/types';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { type BreadcrumbItem, type Permission } from '@/types';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 
 const onSubmit = () => {
     form.post('/admin/management/roles', {
         onSuccess: () => form.reset(),
     });
 };
-const page = usePage();
-
 defineProps<{
-    permissions: Array;
-    errors: object;
+    permissions: Permission[];
+    errors: Record<string, string>;
 }>();
 
 const form = useForm({
     name: '',
-    permissions: [],
+    permissions: [] as string[],
 });
 
 const info = { title: 'Create Role', description: 'Create a new role' };

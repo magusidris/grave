@@ -11,16 +11,14 @@ import {
     SidebarMenuSubItem,
 } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import { ChevronRightIcon } from 'lucide-vue-next';
 
 defineProps<{
     items: T[];
-    groupLabel: string;
+    groupLabel?: string;
     collapsible?: boolean;
 }>();
-
-const page = usePage();
 </script>
 
 <template>
@@ -42,7 +40,7 @@ const page = usePage();
                 v-for="item in items"
                 :key="item.title"
                 as-child
-                :default-open="item.items.some((child) => $page.url.startsWith(child.href))"
+                :default-open="item.items?.some((child) => $page.url.startsWith(child.href)) ?? false"
                 class="group/collapsible"
             >
                 <SidebarMenuItem>

@@ -1,9 +1,10 @@
 <template>
-    <Icon :icon="code" :height="size" :class="class" />
+    <IconifyIcon :icon="code" :height="size" :class="$props.class" />
 </template>
 
 <script setup lang="ts">
-import { Icon } from '@iconify/vue';
+import { Icon as IconifyIcon } from '@iconify/vue';
+
 defineProps({
     code: { type: String, default: 'fa-solid:plus' },
     size: { type: String },

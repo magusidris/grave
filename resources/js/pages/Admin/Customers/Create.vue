@@ -97,23 +97,21 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem } from '@/types';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { type BreadcrumbItem, type SelectOption, type Title } from '@/types';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 
 const onSubmit = () => {
     form.post('/admin/management/customers', {
         onSuccess: () => form.reset(),
     });
 };
-const page = usePage();
-
 defineProps<{
-    titles: Array;
-    errors: object;
+    titles: Title[];
+    errors: Record<string, string>;
 }>();
 
 const form = useForm({
-    title: '',
+    title: null as SelectOption | null,
     name: '',
     email: '',
     phone: '',

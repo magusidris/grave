@@ -955,34 +955,29 @@ import SimpleCombobox from '@/components/SimpleCombobox.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type Block, type BreadcrumbItem, type Cluster, type Grave, type Type } from '@/types';
-import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { type Block, type BreadcrumbItem, type Cluster, type Grave, type SelectOption, type Type } from '@/types';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import axios from 'axios';
 
 import { Label } from '@/components/ui/label';
 
-import iziToast from 'izitoast';
-
 import { getInitials } from '@/composables/useInitials';
-import 'izitoast/dist/css/iziToast.min.css';
 import { ref } from 'vue';
-
-usePage();
 
 defineProps<{
     clusters: Cluster[];
     blocks: Block[];
     types: Type[];
     graves: Grave[];
-    errors: object;
+    errors: Record<string, string>;
 }>();
 
 const form = useForm({
-    cluster: '',
-    block: '',
-    type: '',
-    from: '',
-    to: '',
+    cluster: null as SelectOption | null,
+    block: null as SelectOption | null,
+    type: null as SelectOption | null,
+    from: '' as string | number,
+    to: '' as string | number,
     code: '',
     is_available: true,
     is_occupied: false,
@@ -990,7 +985,7 @@ const form = useForm({
     description: '',
 });
 
-const search = ref(new URL(window.location.href).searchParams.get('q'));
+const search = ref(new URL(window.location.href).searchParams.get('q') ?? '');
 
 const handleSearch = () => {
     router.get(
@@ -1022,8 +1017,8 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 const onTypeChange = async () => {
-    // console.log(form.cluster);
-    form.code = (await getInitials(form.cluster.name)) + (await getInitials(form.block?.name)) + (await getInitials(form.type?.name));
+    if (!form.cluster || !form.block || !form.type) return;
+    form.code = (await getInitials(form.cluster.name)) + (await getInitials(form.block.name)) + (await getInitials(form.type.name));
 };
 
 const getCountOfGraves = async () => {
@@ -1036,7 +1031,7 @@ const getCountOfGraves = async () => {
                 }),
             )
             .then((response) => {
-                form.from = response.data.count;
+                form.from = response.data.count as number;
                 form.to = 20;
                 onTypeChange();
             });
@@ -1049,21 +1044,6 @@ const getCountOfGraves = async () => {
 const onSubmit = () => {
     form.post('/admin/products/graves', {
         onSuccess: () => form.reset(),
-    });
-};
-
-const handleConfirmDelete = (value: Block) => {
-    router.delete(route('admin.products.graves.destroy', value.id), {
-        preserveState: true,
-        onSuccess: () => {
-            iziToast.show({
-                title: 'Success',
-                theme: 'dark',
-                icon: 'fa-solid fa-check',
-                progressBarColor: 'rgb(0, 255, 184)',
-                message: `Grave ${value.name} deleted successfully.`,
-            });
-        },
     });
 };
 </script>

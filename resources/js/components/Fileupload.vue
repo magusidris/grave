@@ -10,25 +10,32 @@
     </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import Icon from '@/components/Icon.vue';
 import { ref } from 'vue';
-const props = defineProps({
-    placeholder: {
-        type: String,
-        default: 'Choose an image file or drag it here.',
+
+const props = withDefaults(
+    defineProps<{
+        placeholder?: string;
+        current?: string | null;
+    }>(),
+    {
+        placeholder: 'Choose an image file or drag it here.',
+        current: null,
     },
-    current: null,
-});
+);
 
-const emit = defineEmits(['update:modelValue']);
+const emit = defineEmits<{
+    (e: 'update:modelValue', value: File | string): void;
+}>();
 
-const newValue = ref(props.current);
-const notImage = ref('');
+const newValue = ref<string | null>(props.current);
+const notImage = ref<RegExpMatchArray | null>(null);
 
-function handleFileChange(e) {
-    let image = e.target.files[0];
-    let reader = new FileReader();
+function handleFileChange(e: Event) {
+    const target = e.target as HTMLInputElement;
+    const image = target.files?.[0];
+    const reader = new FileReader();
 
     if (image) {
         notImage.value = image.type.match('image.*');
@@ -36,21 +43,17 @@ function handleFileChange(e) {
         // check fileType
         if (!notImage.value) {
             // if fileType not allowed, then clear value and set null
-            e.target.value = null;
+            target.value = '';
 
             // set state "newValue" to null
             newValue.value = null;
             emit('update:modelValue', '');
-            // console.log(e.target.value);
         } else {
-            newValue.value = reader.readAsDataURL(image) || '';
+            reader.readAsDataURL(image);
 
             reader.onload = (ext) => {
-                newValue.value = ext.target.result;
-                // console.log(newValue.value);
-                // emit('update:modelValue', e.target.value);
+                newValue.value = typeof ext.target?.result === 'string' ? ext.target.result : null;
                 emit('update:modelValue', image);
-                // emit('update:modelValue', newValue.value);
             };
         }
     }

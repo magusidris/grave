@@ -36,7 +36,7 @@
                                 </TableCell>
                                 <TableCell class="content-start">
                                     <Badge variant="secondary">
-                                        {{ value.roles[0].name }}
+                                        {{ value.roles?.[0]?.name ?? '-' }}
                                     </Badge>
                                 </TableCell>
                                 <TableCell class="content-start text-center">
@@ -87,20 +87,18 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import iziToast from 'izitoast';
 
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem, type Identity } from '@/types';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { type BreadcrumbItem, type Paginator, type User } from '@/types';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
 import 'izitoast/dist/css/iziToast.min.css';
 
-const page = usePage();
-
-const props = defineProps<{
-    users: Identity[];
-    errors: object;
+defineProps<{
+    users: Paginator<User>;
+    errors: Record<string, string>;
 }>();
 
-const search = ref(new URL(window.location.href).searchParams.get('q'));
+const search = ref(new URL(window.location.href).searchParams.get('q') ?? '');
 
 const handleSearch = () => {
     router.get(
@@ -131,7 +129,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-const handleConfirmDelete = (user: Identity) => {
+const handleConfirmDelete = (user: User) => {
     router.delete(route('admin.management.users.destroy', user.id), {
         preserveState: true,
         onSuccess: () => {

@@ -97,28 +97,26 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem } from '@/types';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { type BreadcrumbItem, type Customer, type SelectOption, type Title } from '@/types';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 
 const onSubmit = () => {
     form.post(`/admin/customers/${props.customer.id}`, {
         onSuccess: () => form.reset(),
     });
 };
-const page = usePage();
-
 const props = defineProps<{
-    titles: Array;
-    customer: object;
-    errors: object;
+    titles: Title[];
+    customer: Customer;
+    errors: Record<string, string>;
 }>();
 
 const form = useForm({
     _method: 'PATCH',
-    title: props.customer.title,
+    title: (props.customer.title ?? null) as SelectOption | null,
     name: props.customer.name,
     email: props.customer.email,
-    phone: props.customer.phone,
+    phone: props.customer.phone ?? '',
     password: '',
     password_confirmation: '',
 });

@@ -62,23 +62,21 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem } from '@/types';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { type BreadcrumbItem, type SelectOption } from '@/types';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 
 const onSubmit = () => {
     form.post('/admin/products/clusters', {
         onSuccess: () => form.reset(),
     });
 };
-usePage();
-
 defineProps<{
-    sites: object;
-    errors: object;
+    sites: SelectOption[];
+    errors: Record<string, string>;
 }>();
 
 const form = useForm({
-    site: null,
+    site: null as SelectOption | null,
     name: '',
     description: '',
 });

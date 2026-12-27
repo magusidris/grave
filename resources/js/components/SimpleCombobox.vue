@@ -1,33 +1,37 @@
-<script setup>
+<script setup lang="ts">
 import Icon from '@/components/Icon.vue';
+import type { SelectOption } from '@/types';
 import { Combobox, ComboboxButton, ComboboxInput, ComboboxOption, ComboboxOptions } from '@headlessui/vue';
 import { computed, ref } from 'vue';
 
-const props = defineProps({
-    modelValue: Object,
-    title: String,
-    placeholder: {
-        type: String,
-        default: 'Search for a person',
+const props = withDefaults(
+    defineProps<{
+        modelValue?: SelectOption | string | null;
+        title?: string;
+        placeholder?: string;
+        datas?: SelectOption[];
+        isRequired?: boolean;
+        id?: string;
+        selected?: SelectOption | null;
+    }>(),
+    {
+        modelValue: null,
+        title: '',
+        placeholder: 'Search for a person',
+        datas: () => [],
+        isRequired: false,
+        id: '',
+        selected: null,
     },
-    datas: {
-        type: Object,
-        default: {},
-    },
-    isRequired: {
-        type: Boolean,
-        default: false,
-    },
-    id: {
-        type: String,
-        default: '',
-    },
-    selected: Object,
-});
-const emit = defineEmits(['update:modelValue', 'change']);
+);
+
+const emit = defineEmits<{
+    (e: 'update:modelValue', payload: SelectOption | null): void;
+    (e: 'change', payload: SelectOption | null): void;
+}>();
 
 const query = ref('');
-const selectedPerson = ref(props.modelValue);
+const selectedPerson = ref<SelectOption | null>(typeof props.modelValue === 'object' ? props.modelValue : null);
 const filteredPeople = computed(() =>
     query.value === ''
         ? props.datas
@@ -36,21 +40,22 @@ const filteredPeople = computed(() =>
           }),
 );
 
-function updateHandler(e) {
+function updateHandler(e: SelectOption | null) {
     emit('update:modelValue', e);
     emit('change', e);
-    // console.log(e)
 }
+
+const displayValue = (person: unknown) => (person as SelectOption | null)?.name ?? '';
 </script>
 
 <template>
-    <Combobox as="div" v-model="selectedPerson" @update:modelValue="(val) => updateHandler(val)">
+    <Combobox as="div" v-model="selectedPerson" @update:model-value="(val) => updateHandler(val as SelectOption | null)">
         <div class="relative mt-1">
             <ComboboxInput
                 :id="id"
                 :placeholder="placeholder"
                 class="bg-base-100 h-9 w-full rounded-lg border-0 py-1.5 pr-10 pl-3 text-primary capitalize shadow-sm ring-1 ring-gray-300 ring-inset placeholder:text-gray-400 focus:ring-2 focus:ring-primary focus:ring-inset focus-visible:outline-none sm:text-sm sm:leading-6"
-                :display-value="(person) => person?.name"
+                :display-value="displayValue"
             />
             <ComboboxButton class="absolute inset-y-0 right-0 flex items-center rounded-r-md px-2 focus:outline-none">
                 <Icon code="heroicons:chevron-up-down" size="12" class="h-5 w-5 text-gray-400" aria-hidden="true" />

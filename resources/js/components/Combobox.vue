@@ -12,35 +12,48 @@ import {
     ComboboxTrigger,
 } from '@/components/ui/combobox';
 import { cn } from '@/lib/utils';
-import { useVModel } from '@vueuse/core';
+import type { SelectOption } from '@/types';
 import { Check, ChevronsUpDown, Search } from 'lucide-vue-next';
-import { ref } from 'vue';
+import { computed } from 'vue';
 
-const props = defineProps<{
-    items: Array<{ value: string; label: string }>;
-    modelValue?: string | number;
-    class?: string;
-    placeholder?: string;
-}>();
-
-const value = ref<(typeof props.items)[0]>();
+const props = withDefaults(
+    defineProps<{
+        items: SelectOption[];
+        modelValue?: SelectOption | string | number | null;
+        class?: string;
+        placeholder?: string;
+    }>(),
+    {
+        modelValue: null,
+        placeholder: 'Select',
+    },
+);
 
 const emits = defineEmits<{
-    (e: 'update:modelValue', payload: string | number): void;
+    (e: 'update:modelValue', payload: SelectOption | string | number | null): void;
 }>();
 
-const modelValue = useVModel(props, 'modelValue', emits, {
-    passive: true,
-    defaultValue: props.defaultValue,
+const model = computed({
+    get: () => props.modelValue,
+    set: (value) => emits('update:modelValue', value),
+});
+
+const selectedLabel = computed(() => {
+    const value = model.value;
+    if (value !== null && typeof value === 'object' && 'name' in value) {
+        return value.name;
+    }
+
+    return props.placeholder;
 });
 </script>
 
 <template>
-    <Combobox v-model="modelValue" by="name">
+    <Combobox v-model="model" by="name">
         <ComboboxAnchor as-child>
             <ComboboxTrigger as-child>
                 <Button variant="outline" class="justify-between" :class="props.class">
-                    {{ modelValue?.name ?? props.placeholder }}
+                    {{ selectedLabel }}
 
                     <ChevronsUpDown class="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
@@ -58,8 +71,8 @@ const modelValue = useVModel(props, 'modelValue', emits, {
             <ComboboxEmpty> No framework found. </ComboboxEmpty>
 
             <ComboboxGroup>
-                <ComboboxItem v-for="value in props.items" :key="value.id" :value="value">
-                    {{ value.name }}
+                <ComboboxItem v-for="item in props.items" :key="item.id" :value="item">
+                    {{ item.name }}
 
                     <ComboboxItemIndicator>
                         <Check :class="cn('ml-auto h-4 w-4')" />

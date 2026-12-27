@@ -62,27 +62,25 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem } from '@/types';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { type BreadcrumbItem, type Cluster, type SelectOption } from '@/types';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 
 const onSubmit = () => {
     form.post(`/admin/products/clusters/${props.cluster.id}`, {
         onSuccess: () => form.reset(),
     });
 };
-usePage();
-
 const props = defineProps<{
-    cluster: object;
-    sites: object;
-    errors: object;
+    cluster: Cluster;
+    sites: SelectOption[];
+    errors: Record<string, string>;
 }>();
 
 const form = useForm({
     _method: 'PATCH',
-    site: props.cluster.site,
+    site: props.cluster.site as SelectOption | null,
     name: props.cluster.name,
-    description: props.cluster.description,
+    description: props.cluster.description ?? '',
 });
 
 const info = { title: 'Create Cluster', description: 'Create a new cluster' };

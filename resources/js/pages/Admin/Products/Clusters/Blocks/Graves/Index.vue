@@ -122,37 +122,16 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type Block, type BreadcrumbItem, type Cluster, type Grave, type Type } from '@/types';
-import { Head, router, useForm, usePage } from '@inertiajs/vue3';
-
-import iziToast from 'izitoast';
-
-import 'izitoast/dist/css/iziToast.min.css';
-import { ref } from 'vue';
-
-usePage();
+import { type Block, type BreadcrumbItem, type Cluster, type Grave, type SelectOption, type Type } from '@/types';
+import { Head, useForm } from '@inertiajs/vue3';
 
 const props = defineProps<{
-    cluster: Cluster[];
-    block: Block[];
+    cluster: Cluster;
+    block: Block;
     types: Type[];
     graves: Grave[];
-    errors: object;
+    errors: Record<string, string>;
 }>();
-
-const search = ref(new URL(window.location.href).searchParams.get('q'));
-
-const handleSearch = () => {
-    router.get(
-        route('admin.products.graves.index'),
-        {
-            q: search.value !== null ? search.value : '',
-        },
-        {
-            preserveState: true,
-        },
-    );
-};
 
 const info = { title: `Block ${props.block.name} Cluster ${props.cluster.name} Grave Management`, description: 'Manage your Graves' };
 
@@ -179,24 +158,9 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-const handleConfirmDelete = (value: Block) => {
-    router.delete(route('admin.products.graves.destroy', value.id), {
-        preserveState: true,
-        onSuccess: () => {
-            iziToast.show({
-                title: 'Success',
-                theme: 'dark',
-                icon: 'fa-solid fa-check',
-                progressBarColor: 'rgb(0, 255, 184)',
-                message: `Grave ${value.name} deleted successfully.`,
-            });
-        },
-    });
-};
-
 const form = useForm({
-    amount: '',
-    type: '',
+    amount: '' as string | number,
+    type: null as SelectOption | null,
 });
 
 const addGrave = () => {

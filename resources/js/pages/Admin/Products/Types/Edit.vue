@@ -88,19 +88,17 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem } from '@/types';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { type BreadcrumbItem, type Type } from '@/types';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 
 const onSubmit = () => {
     form.post(`/admin/products/types/${props.type.id}`, {
         onSuccess: () => form.reset(),
     });
 };
-usePage();
-
 const props = defineProps<{
-    type: object;
-    errors: object;
+    type: Type;
+    errors: Record<string, string>;
 }>();
 
 const form = useForm({
@@ -109,7 +107,7 @@ const form = useForm({
     width: props.type.width,
     height: props.type.height,
     price: props.type.price,
-    description: props.type.description,
+    description: props.type.description ?? '',
 });
 
 const info = { title: 'Edit Type', description: 'Edit an existing type' };

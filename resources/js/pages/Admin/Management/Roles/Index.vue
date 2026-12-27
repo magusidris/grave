@@ -83,20 +83,18 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import iziToast from 'izitoast';
 
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem, type Identity } from '@/types';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { type BreadcrumbItem, type Paginator, type Role } from '@/types';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
 import 'izitoast/dist/css/iziToast.min.css';
 
-const page = usePage();
-
-const props = defineProps<{
-    roles: Identity[];
-    errors: object;
+defineProps<{
+    roles: Paginator<Role>;
+    errors: Record<string, string>;
 }>();
 
-const search = ref(new URL(window.location.href).searchParams.get('q'));
+const search = ref(new URL(window.location.href).searchParams.get('q') ?? '');
 
 const handleSearch = () => {
     router.get(
@@ -127,7 +125,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-const handleConfirmDelete = (role: Identity) => {
+const handleConfirmDelete = (role: Role) => {
     router.delete(route('admin.management.roles.destroy', role.id), {
         preserveState: true,
         onSuccess: () => {

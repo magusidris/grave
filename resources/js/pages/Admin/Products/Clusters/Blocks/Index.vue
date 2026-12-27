@@ -106,23 +106,21 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type Block, type BreadcrumbItem, type Cluster } from '@/types';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { type Block, type BreadcrumbItem, type Cluster, type Paginator } from '@/types';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 
 import iziToast from 'izitoast';
 
 import 'izitoast/dist/css/iziToast.min.css';
 import { ref } from 'vue';
 
-usePage();
-
 const props = defineProps<{
-    cluster: Cluster[];
-    blocks: Block[];
-    errors: object;
+    cluster: Cluster;
+    blocks: Paginator<Block>;
+    errors: Record<string, string>;
 }>();
 
-const search = ref(new URL(window.location.href).searchParams.get('q'));
+const search = ref(new URL(window.location.href).searchParams.get('q') ?? '');
 
 const handleSearch = () => {
     router.get(

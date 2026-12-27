@@ -55,27 +55,25 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { type BreadcrumbItem } from '@/types';
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { type Block, type BreadcrumbItem, type Cluster } from '@/types';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 
 const onSubmit = () => {
     form.post(`/admin/products/clusters/${props.cluster.id}/blocks/${props.block.id}`, {
         onSuccess: () => form.reset(),
     });
 };
-usePage();
-
 const props = defineProps<{
-    cluster: object;
-    block: object;
-    errors: object;
+    cluster: Cluster;
+    block: Block;
+    errors: Record<string, string>;
 }>();
 
 const form = useForm({
     _method: 'PATCH',
     cluster: props.cluster.id,
     name: props.block.name,
-    description: props.block.description,
+    description: props.block.description ?? '',
 });
 
 const info = { title: `Edit Block`, description: 'Edit an existing block' };

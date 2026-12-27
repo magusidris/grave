@@ -19,7 +19,7 @@ createInertiaApp({
             .mixin({
                 methods: {
                     //method "hasAnyPermission"
-                    hasAnyPermission: function (permissions) {
+                    hasAnyPermission: function (permissions: string[]) {
                         //get permissions from props
                         const allPermissions = this.$page.props.auth.permissions;
 
@@ -32,31 +32,31 @@ createInertiaApp({
                     },
 
                     //format price
-                    formatNumber(value) {
-                        return new Intl.NumberFormat('id-ID').format(value);
+                    formatNumber(value: string | number | bigint) {
+                        return new Intl.NumberFormat('id-ID').format(Number(value));
                     },
 
                     //format price
-                    formatPrice(value) {
+                    formatPrice(value: string | number | bigint) {
                         return new Intl.NumberFormat('id-ID', {
                             currency: 'IDR',
-                        }).format(value);
+                        }).format(Number(value));
                     },
-                    formatPrice2(value) {
+                    formatPrice2(value: string | number | bigint) {
                         return new Intl.NumberFormat('id-ID', {
                             style: 'currency',
                             currency: 'IDR',
-                        }).format(value);
+                        }).format(Number(value));
                     },
 
                     //format date
-                    formatDate(value, options = {}) {
-                        const defaultOptions = {
+                    formatDate(value: string | number | Date, options: Intl.DateTimeFormatOptions = {}) {
+                        const defaultOptions: Intl.DateTimeFormatOptions = {
                             year: 'numeric',
                             month: 'long',
                             day: 'numeric',
                         };
-                        const formatOptions = {
+                        const formatOptions: Intl.DateTimeFormatOptions = {
                             ...defaultOptions,
                             ...options,
                         };
@@ -64,15 +64,15 @@ createInertiaApp({
                     },
 
                     //format date time
-                    formatDateTime(value, options = {}) {
-                        const defaultOptions = {
+                    formatDateTime(value: string | number | Date, options: Intl.DateTimeFormatOptions = {}) {
+                        const defaultOptions: Intl.DateTimeFormatOptions = {
                             year: 'numeric',
                             month: 'short',
                             day: 'numeric',
                             hour: 'numeric',
                             minute: 'numeric',
                         };
-                        const formatOptions = {
+                        const formatOptions: Intl.DateTimeFormatOptions = {
                             ...defaultOptions,
                             ...options,
                         };
@@ -82,10 +82,17 @@ createInertiaApp({
             })
             .use(plugin)
             .use(Vue3Mq, {
+                preset: 'tailwind',
                 breakpoints: {
                     mobile: 0,
                     desktop: 1280,
                 },
+                mergeBreakpoints: {},
+                defaultBreakpoint: 'mobile',
+                defaultOrientation: 'portrait',
+                defaultMotion: 'no-preference',
+                defaultTheme: 'light',
+                global: true,
             })
             .use(ZiggyVue)
             .mount(el);

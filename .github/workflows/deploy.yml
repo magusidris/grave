@@ -149,6 +149,8 @@ jobs:
           script_stop: true
           envs: GH_TOKEN,GH_ACTOR,OWNER
           script: |
+            # Login shell user deploy adalah zsh; jalankan seluruh skrip di bash.
+            exec bash -s <<'GRAVE_DEPLOY'
             set -e
             cd /srv/grave
 
@@ -210,3 +212,4 @@ jobs:
             fi
             echo "Worker running OK"
             docker compose ps
+            GRAVE_DEPLOY

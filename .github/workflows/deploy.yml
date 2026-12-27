@@ -146,7 +146,9 @@ jobs:
           username: ${{ secrets.SSH_USERNAME }}
           key: ${{ secrets.SSH_KEY }}
           command_timeout: 10m
-          script_stop: true
+          # Jangan pakai script_stop: drone-ssh menyisipkan cek exit code per baris
+          # yang merusak function dan heredoc di dalam skrip.
+          script_stop: false
           envs: GH_TOKEN,GH_ACTOR,OWNER
           script: |
             # Login shell user deploy adalah zsh; jalankan seluruh skrip di bash.

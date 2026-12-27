@@ -1,0 +1,22 @@
+{
+  "name": "pusara",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Pusara - sistem manajemen taman pemakaman",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:api": "bun run --cwd apps/api dev",
+    "dev:web": "bun run --cwd apps/web dev",
+    "dev:worker": "bun run --cwd apps/api worker",
+    "db:migrate": "bun run --cwd apps/api db:migrate",
+    "db:seed": "bun run --cwd apps/api db:seed",
+    "db:reset": "bun run --cwd apps/api db:reset",
+    "job:sweep": "bun run --cwd apps/api job:sweep",
+    "typecheck": "bun run --cwd apps/api typecheck && bun run --cwd apps/web check",
+    "test": "bun run --cwd apps/api test",
+    "build": "bun run --cwd apps/api build && bun run --cwd apps/web build"
+  }
+}

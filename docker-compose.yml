@@ -1,0 +1,144 @@
+# Contoh deployment Pusara untuk produksi kecil atau uji lokal via Docker.
+# Salin .env.example ke .env lalu ganti password sebelum menjalankan: docker compose up -d --build
+# Hanya web yang dipublikasikan ke host. API, PgBouncer, Redis, dan PostgreSQL berada di network internal.
+
+name: pusara
+
+x-api-env: &api-env
+  NODE_ENV: production
+  PORT: "4788"
+  # Runtime lewat PgBouncer transaction pooling; prepare=false wajib.
+  DATABASE_URL: postgresql://pusara_app:${POSTGRES_APP_PASSWORD:?set POSTGRES_APP_PASSWORD}@pgbouncer:6432/pusara?prepare=false
+  # Hanya dipakai migrate, seed, dan reset (koneksi langsung ke PostgreSQL).
+  DATABASE_MIGRATE_URL: postgresql://pusara_owner:${POSTGRES_OWNER_PASSWORD:?set POSTGRES_OWNER_PASSWORD}@postgres:5432/pusara
+  REDIS_URL: redis://redis:6379
+  SESSION_COOKIE_NAME: psr_session
+  CORS_ORIGINS: ${WEB_ORIGIN:-http://localhost:3000}
+  DEFAULT_SITE_CODE: TPS
+  APP_TIMEZONE: Asia/Makassar
+  RATE_LIMIT_DISABLED: "false"
+  DATABASE_APP_ROLE: pusara_app
+  SWEEP_INTERVAL_MINUTES: ${SWEEP_INTERVAL_MINUTES:-15}
+  # Enkripsi secret TOTP dan recovery codes (minimal 32 karakter).
+  TWO_FACTOR_KEY: ${TWO_FACTOR_KEY:?set TWO_FACTOR_KEY}
+  # Data contoh hanya untuk uji lokal; produksi memakai data master saja.
+  SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pusara_owner
+      POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:?set POSTGRES_OWNER_PASSWORD}
+      POSTGRES_DB: pusara
+      PUSARA_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?set POSTGRES_APP_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pusara_owner -d pusara"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.23.1-p2
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: pusara_app
+      DB_PASSWORD: ${POSTGRES_APP_PASSWORD:?set POSTGRES_APP_PASSWORD}
+      DB_NAME: pusara
+      POOL_MODE: transaction
+      AUTH_TYPE: scram-sha-256
+      LISTEN_PORT: "6432"
+      DEFAULT_POOL_SIZE: "10"
+      RESERVE_POOL_SIZE: "2"
+      MAX_DB_CONNECTIONS: "20"
+      MAX_CLIENT_CONN: "100"
+      IGNORE_STARTUP_PARAMETERS: extra_float_digits
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Job satu kali: terapkan migrasi SQL lalu isi data master + contoh.
+  # Untuk produksi tanpa data demo, ganti perintah menjadi migrate saja.
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    command: ["sh", "-c", "bun run src/db/migrate.ts && bun run src/db/seed.ts"]
+    environment: *api-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment: *api-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      pgbouncer:
+        condition: service_started
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:4788/api/health/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    command: ["bun", "run", "src/worker.ts"]
+    restart: unless-stopped
+    environment: *api-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      pgbouncer:
+        condition: service_started
+      redis:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:4788
+      ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
+      PORT: "3000"
+      HOST: 0.0.0.0
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  redisdata:

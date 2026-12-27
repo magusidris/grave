@@ -1,0 +1,212 @@
+name: Deploy Pusara
+
+# Image dibangun di GitHub-hosted runner (ubuntu-latest, linux/amd64), di-push
+# ke GHCR, lalu server menarik image dan memperbarui /srv/grave lewat SSH.
+# Server tidak membangun apa pun dan tidak menyimpan source.
+# Runbook: docs/GRAVE-DEPLOY.md di repo infra (magusidris/infra).
+
+permissions:
+  contents: read
+  packages: read
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/**"
+      - "package.json"
+      - "bun.lock"
+      - ".github/workflows/**"
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-grave
+  cancel-in-progress: false
+
+env:
+  OWNER: ${{ github.repository_owner }}
+  TARGET_PLATFORM: linux/amd64
+  IMAGE_TAG: "1.0.0"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  verify:
+    name: Verify (typecheck, test, build)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18.6-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pusara_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d pusara_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+      redis:
+        image: redis:7.4.11-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.0
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck API
+        run: bun run --cwd apps/api typecheck
+
+      - name: Create test app role
+        run: |
+          docker run --rm --network host -e PGPASSWORD=postgres postgres:18.6-alpine \
+            psql -h 127.0.0.1 -U postgres -d pusara_test -v ON_ERROR_STOP=1 \
+            -c "create role pusara_app login password 'pusara_app'"
+
+      - name: Test API
+        env:
+          TEST_DATABASE_URL: postgresql://pusara_app:pusara_app@127.0.0.1:5432/pusara_test
+          TEST_DATABASE_MIGRATE_URL: postgresql://postgres:postgres@127.0.0.1:5432/pusara_test
+        run: bun run test
+
+      - name: Check & build web
+        run: |
+          bun run --cwd apps/web check
+          bun run --cwd apps/web build
+
+  images:
+    name: Build & push ${{ matrix.app }} (amd64)
+    needs: verify
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+          - api
+          - web
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lowercase image owner
+        run: echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/${{ matrix.app }}/Dockerfile
+          platforms: ${{ env.TARGET_PLATFORM }}
+          push: true
+          tags: |
+            ghcr.io/${{ env.OWNER }}/grave-${{ matrix.app }}:${{ env.IMAGE_TAG }}
+            ghcr.io/${{ env.OWNER }}/grave-${{ matrix.app }}:latest
+            ghcr.io/${{ env.OWNER }}/grave-${{ matrix.app }}:${{ github.sha }}
+          cache-from: type=gha,scope=grave-${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=grave-${{ matrix.app }}
+
+  deploy:
+    name: Deploy to server (/srv/grave)
+    needs: [verify, images]
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Pull images, migrate, and restart Pusara via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_ACTOR: ${{ github.actor }}
+          OWNER: ${{ env.OWNER }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_KEY }}
+          command_timeout: 10m
+          script_stop: true
+          envs: GH_TOKEN,GH_ACTOR,OWNER
+          script: |
+            set -e
+            cd /srv/grave
+
+            # Kunci yang sama dipakai workflow sync repo infra.
+            exec 9>/tmp/infra-compose.lock
+            flock -w 600 9
+
+            trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+            echo "$GH_TOKEN" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
+
+            # Simpan image berjalan sebelum pull untuk rollback manual.
+            for app in api web; do
+              docker tag "ghcr.io/${OWNER}/grave-${app}:1.0.0" "ghcr.io/${OWNER}/grave-${app}:previous" >/dev/null 2>&1 || echo "Rollback dilewati untuk ${app} (belum ada image lama)."
+            done
+
+            docker compose pull api web
+
+            # Migrasi skema (owner `grave` via DATABASE_MIGRATE_URL) lalu seed
+            # idempoten data master, memakai image API yang baru ditarik.
+            docker run --rm --network db-net \
+              --env-file /opt/infra/env/grave-api.env \
+              --env-file /opt/infra/env/grave.deploy.env \
+              "ghcr.io/${OWNER}/grave-api:1.0.0" bun run src/db/migrate.ts
+            docker run --rm --network db-net \
+              --env-file /opt/infra/env/grave-api.env \
+              --env-file /opt/infra/env/grave.deploy.env \
+              "ghcr.io/${OWNER}/grave-api:1.0.0" bun run src/db/seed.ts
+
+            docker compose up -d --no-deps api web worker tailscale
+
+            check_health() {
+              svc="$1"
+              case "$svc" in
+                api) port=4788; route=/api/health/ready; runtime=bun ;;
+                web) port=3000; route=/masuk; runtime=node ;;
+              esac
+              for _ in $(seq 1 20); do
+                if docker compose exec -T "$svc" "$runtime" -e \
+                  "fetch('http://127.0.0.1:${port}${route}').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" \
+                  >/dev/null 2>&1; then
+                  echo "Health ${svc} OK (${route})"
+                  return 0
+                fi
+                sleep 3
+              done
+              echo "Health check GAGAL: ${svc} tidak merespons dalam 60 detik"
+              docker compose logs --tail=50 "$svc" || true
+              return 1
+            }
+            check_health api
+            check_health web
+
+            # Worker tidak punya port HTTP; pastikan proses hidup setelah start.
+            sleep 3
+            if ! docker compose ps --status running --services | grep -qx worker; then
+              echo "Worker GAGAL berjalan"
+              docker compose logs --tail=50 worker || true
+              exit 1
+            fi
+            echo "Worker running OK"
+            docker compose ps

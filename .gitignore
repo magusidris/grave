@@ -1,0 +1,17 @@
+node_modules/
+.env
+.env.*
+!.env.example
+!.env.*.example
+.svelte-kit/
+build/
+dist/
+.local/
+*.log
+.DS_Store
+Thumbs.db
+coverage/
+
+infra/pgbouncer/userlist.local.txt
+apps/api/.env.local
+

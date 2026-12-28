@@ -350,7 +350,8 @@
 
   /* ---------- Map / motif ---------- */
   .plot-cell {
-    @apply relative flex min-h-11 flex-col items-start justify-between gap-1 rounded-lg border p-2 text-left text-xs transition focus-visible:z-10;
+    @apply relative flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg border px-0.5 py-1 text-center text-xs transition focus-visible:z-10;
+    aspect-ratio: 3 / 5;
   }
   .plot-cell[data-state="available"] {
     @apply border-forest/25 bg-paper text-ink hover:border-forest hover:bg-forest-soft;

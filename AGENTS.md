@@ -89,16 +89,16 @@ Semua perintah dari root repositori.
   - Tanggal dan waktu di UI diformat mengikuti timezone perangkat klien (`$lib/format.ts`); database dan server tetap UTC.
 - `Modal.svelte` memakai `aria-label="Close"` untuk tombol tutup; ikon dari `ICONS` (`$lib/icons.ts`).
 - **Resolusi desktop wajib**: 1920×1080, 1920×1200, 2560×1440, 2560×1600, 3840×2160, 3840×2400. `app.css` menskalakan root `font-size` secara fluid di atas 1920px (`clamp(1rem, 0.8334vw, 2rem)`) sehingga 2K/QHD dan 4K/UHD proporsional; konten utama dibatasi `max-w-7xl`. Jangan memakai `px` tetap untuk sidebar, grid, atau modal — pakai skala `rem`/`vw`/`dvh`. Verifikasi tanpa overflow horizontal, teks terpotong, atau dialog keluar viewport di keenam resolusi.
-- **Peta kavling vertikal**: 1 blok tampil sebagai 2 kolom vertikal × 10 kavling (kolom 1 Medium 001–010, kolom 2 Large 011–020) dibaca atas ke bawah; blok A dan B sejajar pada `xl`. Tata letak lapangan di seed tetap 2 baris × 10 kavling.
+- **Peta kavling vertikal**: kartu kavling berbentuk vertikal (rasio 3:5, nomor di atas, tipe di bawah); 1 blok tampil sebagai 2 baris × 10 kartu tanpa label baris/kolom, dibaca kiri ke kanan lalu atas ke bawah; blok A dan B sejajar pada `xl`. Tiap blok seragam satu tipe (Blok A Medium 001–020, Blok B Large 001–020).
 
 ## Basis Data
 
 - Tabel utama (20): `sites`, `site_bank_accounts`, `clusters`, `blocks`, `plot_types`, `plots`, `customers`, `emergency_contacts`, `booking_requests`, `orders`, `payment_agreements`, `installment_schedules`, `invoices`, `payments`, `burials`, `users`, `audit_logs`, `code_sequences`, `user_two_factor_settings`, `user_recovery_codes`.
-- Migrasi: `0001_init.sql` (skema awal; jangan diubah), `0002_plot_layout.sql` (Large 150 x 200 cm, Family nonaktif, kapasitas blok 20), `0003_two_factor.sql` (tabel 2FA per pengguna).
+- Migrasi: `0001_init.sql` (skema awal; jangan diubah), `0002_plot_layout.sql` (Large 150 x 200 cm, Family nonaktif, kapasitas blok 20), `0003_two_factor.sql` (tabel 2FA per pengguna), `0004_uniform_block_types.sql` (blok seragam satu tipe: A Medium, B Large; kavling reserved/sold tidak diubah).
 - Partial unique index `orders_one_active_per_plot` pada `orders(plot_id)` untuk status aktif (`booking`, `active`, `completed`); satu pesanan hanya satu kavling, harga tipe di-snapshot ke pesanan (`orders.unit_price`, `orders.plot_type_name`).
 - Status kavling: `available`, `reserved`, `sold`, `blocked`. Status pembayaran: `pending`, `confirmed`, `rejected`, `voided` (label UI "Void"); invoice memakai `void`.
 - Status tampilan petak di UI (derived, tanpa status DB baru): `available` Tersedia, `reserved` Dipesan, `payment` Proses Pembayaran (ada payment `pending` pada invoice non-void order aktif), `paid` Lunas (`sold` atau order `completed`), `blocked` Diblokir. Dihitung di `GET /plots` (`displayStatus`, `billing`, `pendingPayment`) dan dipetakan di `$lib/format.ts` (`PLOT_DISPLAY_STATUS`, tone `plotDisplay`, `.plot-cell[data-state]`).
-- Tata letak seed: 4 klaster x 2 blok (A, B) x 20 kavling; 1 blok = 2 baris lapangan x 10 kavling (baris 1: 001–010 Medium 120 x 200 cm Rp 7.500.000, baris 2: 011–020 Large 150 x 200 cm Rp 9.000.000). Peta `/app/kavling` menampilkan keduanya sebagai 2 kolom vertikal x 10 kavling. Tipe `Family` nonaktif (migrasi `0002_plot_layout.sql`), kapasitas blok default 20.
+- Tata letak seed: 4 klaster x 2 blok (A, B) x 20 kavling; tiap blok seragam satu tipe: Blok A 001–020 Medium 120 x 200 cm Rp 7.500.000, Blok B 001–020 Large 150 x 200 cm Rp 9.000.000. Peta `/app/kavling` menampilkan tiap blok sebagai 2 baris x 10 kartu vertikal. Tipe `Family` nonaktif (migrasi `0002_plot_layout.sql`), kapasitas blok default 20.
 - `code_sequences(key, value)` dengan `INSERT … ON CONFLICT DO UPDATE RETURNING`.
 - Hak akses role aplikasi (`DATABASE_APP_ROLE=pusara_app`) diberikan otomatis oleh `migrate.ts` setelah migrasi.
 

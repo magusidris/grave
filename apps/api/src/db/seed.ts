@@ -196,9 +196,12 @@ async function seedPlots(siteId: string): Promise<Map<string, { id: string; pric
     { code: "KNG", name: "Kenanga", description: "Klaster tengah dengan taman doa bersama.", sortOrder: 3 },
     { code: "AGR", name: "Anggrek", description: "Klaster terbaru di sisi barat dekat area pengembangan.", sortOrder: 4 },
   ];
-  // 1 blok = 2 baris x 10 kavling: baris 1 (001-010) Medium, baris 2 (011-020) Large.
-  const blockNames = ["A", "B"];
-  const rowTypes = Array.from({ length: 20 }, (_, index) => (index < 10 ? "Medium" : "Large"));
+  // Tiap blok seragam satu tipe: Blok A 20 kavling Medium (001-020), Blok B 20 kavling Large (001-020).
+  const blockDefs = [
+    { name: "A", plotType: "Medium" },
+    { name: "B", plotType: "Large" },
+  ] as const;
+  const blockCapacity = 20;
 
   for (const clusterDef of clusterDefs) {
     let [cluster] = await sql<{ id: string }[]>`
@@ -210,24 +213,24 @@ async function seedPlots(siteId: string): Promise<Map<string, { id: string; pric
         returning id`;
       cluster = created;
     }
-    for (let b = 0; b < blockNames.length; b += 1) {
-      const blockName = blockNames[b];
+    for (let b = 0; b < blockDefs.length; b += 1) {
+      const blockName = blockDefs[b].name;
+      const type = types.get(blockDefs[b].plotType)!;
       let [block] = await sql<{ id: string; capacity: number }[]>`
         select id, capacity from blocks where cluster_id = ${cluster.id} and name = ${blockName} limit 1`;
       if (!block) {
         const [created] = await sql<{ id: string; capacity: number }[]>`
           insert into blocks (cluster_id, name, capacity, sort_order)
-          values (${cluster.id}, ${blockName}, ${rowTypes.length}, ${b + 1})
+          values (${cluster.id}, ${blockName}, ${blockCapacity}, ${b + 1})
           returning id, capacity`;
         block = created;
-      } else if (block.capacity < rowTypes.length) {
-        await sql`update blocks set capacity = ${rowTypes.length}, updated_at = now() where id = ${block.id}`;
+      } else if (block.capacity < blockCapacity) {
+        await sql`update blocks set capacity = ${blockCapacity}, updated_at = now() where id = ${block.id}`;
       } else {
         await sql`update blocks set sort_order = ${b + 1}, updated_at = now() where id = ${block.id} and sort_order <> ${b + 1}`;
       }
-      for (let i = 0; i < rowTypes.length; i += 1) {
+      for (let i = 0; i < blockCapacity; i += 1) {
         const sequence = i + 1;
-        const type = types.get(rowTypes[i])!;
         const code = `${SITE_CODE}-${clusterDef.code}-${blockName}-${String(sequence).padStart(3, "0")}`;
         const [existing] = await sql<{ id: string; status: string; plot_type_id: string }[]>`
           select id, status, plot_type_id from plots where block_id = ${block.id} and sequence = ${sequence} limit 1`;

@@ -230,7 +230,7 @@ describe("publik & permintaan booking", () => {
 });
 
 describe("status tampilan petak (derived dari pembayaran)", () => {
-  test("seed 4 klaster x 2 blok x 2 baris: 160 kavling, baris 1 Medium dan baris 2 Large", async () => {
+  test("seed 4 klaster x 2 blok: 160 kavling, tiap blok seragam (A Medium, B Large)", async () => {
     const types = await api("GET", "/plot-types", { token: tokens.owner });
     expect(types.json.items.map((type: any) => type.name)).toEqual(["Medium", "Large"]);
     const medium = types.json.items.find((type: any) => type.name === "Medium");
@@ -246,11 +246,12 @@ describe("status tampilan petak (derived dari pembayaran)", () => {
     const blocks = new Set(items.map((plot) => `${plot.cluster.code}-${plot.block.name}`));
     expect(blocks.size).toBe(8);
     for (const plot of items) {
-      const row = Math.floor((plot.sequence - 1) / 10) + 1;
       expect(plot.block.capacity).toBe(20);
-      expect(plot.type.name).toBe(row === 1 ? "Medium" : "Large");
+      expect(plot.type.name).toBe(plot.block.name === "A" ? "Medium" : "Large");
     }
     expect(byCode.get("TPS-ASK-A-001").type.price).toBe(7_500_000);
+    expect(byCode.get("TPS-ASK-A-011").type).toMatchObject({ name: "Medium", widthCm: 120, heightCm: 200 });
+    expect(byCode.get("TPS-ASK-B-001").type).toMatchObject({ name: "Large", widthCm: 150, heightCm: 200 });
     expect(byCode.get("TPS-ASK-B-011").type).toMatchObject({ name: "Large", price: 9_000_000 });
     expect(byCode.get("TPS-ASK-B-020").type).toMatchObject({ name: "Large", widthCm: 150, heightCm: 200 });
     for (const plot of items) {

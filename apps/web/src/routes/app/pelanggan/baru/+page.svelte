@@ -45,7 +45,7 @@
   }
 </script>
 
-<svelte:head><title>Tambah Pelanggan · Pusara</title></svelte:head>
+<svelte:head><title>Tambah Pelanggan | Pusara</title></svelte:head>
 
 <nav class="mb-5 flex items-center gap-1.5 text-xs font-semibold text-muted" aria-label="Breadcrumb">
   <a href="/app/pelanggan" class="link-quiet">Pelanggan</a>

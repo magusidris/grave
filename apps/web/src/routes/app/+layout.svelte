@@ -300,13 +300,13 @@
 <!-- Desktop sidebar -->
 <aside
   id="app-sidebar"
-  class="sidebar-shell fixed inset-y-0 left-0 z-30 hidden border-r border-line bg-paper lg:block {collapsed ? 'w-[76px]' : 'w-64'}"
+  class="sidebar-shell fixed inset-y-0 left-0 z-30 hidden border-r border-line bg-paper lg:block {collapsed ? 'w-19' : 'w-64'}"
   aria-label="Sidebar"
 >
   {@render sidebar(collapsed, false)}
 </aside>
 
-<div class="app-shell min-h-dvh {collapsed ? 'lg:pl-[76px]' : 'lg:pl-64'}">
+<div class="app-shell min-h-dvh {collapsed ? 'lg:pl-19' : 'lg:pl-64'}">
   <!-- Topbar: sidebar toggle di dekat breadcrumb -->
   <header class="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-line bg-paper/90 px-3 backdrop-blur sm:gap-3 sm:px-6">
     <button

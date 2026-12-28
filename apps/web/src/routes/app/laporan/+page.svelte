@@ -144,7 +144,7 @@
   }
 </script>
 
-<svelte:head><title>Laporan · Pusara</title></svelte:head>
+<svelte:head><title>Laporan | Pusara</title></svelte:head>
 
 <header class="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
   <div>

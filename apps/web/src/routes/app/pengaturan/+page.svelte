@@ -48,7 +48,7 @@
   }
 </script>
 
-<svelte:head><title>Pengaturan · Pusara</title></svelte:head>
+<svelte:head><title>Pengaturan | Pusara</title></svelte:head>
 
 <header>
   <p class="eyebrow">Sistem</p>

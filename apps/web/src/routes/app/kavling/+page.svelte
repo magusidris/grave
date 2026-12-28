@@ -356,22 +356,22 @@
     return String(plot.sequence).padStart(3, "0");
   }
 
-  /** Satu baris blok berisi 10 kavling berurutan (001–010, 011–020) sesuai tata letak lapangan. */
-  function plotRows(blockPlots: PlotItem[]): { index: number; label: string; plots: PlotItem[] }[] {
+  /** Satu blok = 2 kolom vertikal x 10 kavling (001–010 Medium, 011–020 Large), dibaca atas ke bawah. */
+  function plotColumns(blockPlots: PlotItem[]): { index: number; label: string; plots: PlotItem[] }[] {
     const buckets = new Map<number, PlotItem[]>();
     for (const plot of blockPlots) {
-      const row = Math.max(0, Math.floor((plot.sequence - 1) / 10));
-      const list = buckets.get(row) ?? [];
+      const column = Math.max(0, Math.floor((plot.sequence - 1) / 10));
+      const list = buckets.get(column) ?? [];
       list.push(plot);
-      buckets.set(row, list);
+      buckets.set(column, list);
     }
     return [...buckets.entries()]
       .sort(([a], [b]) => a - b)
-      .map(([row, rowPlots]) => {
-        const sorted = [...rowPlots].sort((a, b) => a.sequence - b.sequence);
+      .map(([column, columnPlots]) => {
+        const sorted = [...columnPlots].sort((a, b) => a.sequence - b.sequence);
         const names = [...new Set(sorted.map((plot) => plot.type.name))];
         const typeLabel = names.length === 1 ? ` · ${names[0]}` : "";
-        return { index: row + 1, label: `Baris ${row + 1}${typeLabel}`, plots: sorted };
+        return { index: column + 1, label: `Kolom ${column + 1}${typeLabel}`, plots: sorted };
       });
   }
 
@@ -381,7 +381,7 @@
   }
 </script>
 
-<svelte:head><title>Kavling · Pusara</title></svelte:head>
+<svelte:head><title>Kavling | Pusara</title></svelte:head>
 
 <header class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
   <div>
@@ -500,8 +500,12 @@
     {#each Array(3) as _, i (i)}
       <div class="panel p-5">
         <div class="skeleton h-5 w-36"></div>
-        <div class="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-10">
-          {#each Array(20) as _, j (j)}<div class="skeleton h-14"></div>{/each}
+        <div class="mt-4 grid grid-cols-2 gap-2 sm:gap-3">
+          {#each Array(2) as _, col (col)}
+            <div class="space-y-2">
+              {#each Array(10) as _, j (j)}<div class="skeleton h-12"></div>{/each}
+            </div>
+          {/each}
         </div>
       </div>
     {/each}
@@ -537,21 +541,21 @@
           </p>
         </div>
 
-        <div class="space-y-6 p-5">
+        <div class="grid gap-6 p-5 xl:grid-cols-2">
           {#each group.blocks as blockGroup (blockGroup.block.id)}
-            <div>
+            <div class="min-w-0">
               <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                 <h3 class="text-xs font-extrabold tracking-[0.14em] text-muted uppercase">
                   Blok {blockGroup.block.name}
                   <span class="ml-1.5 font-semibold tracking-normal normal-case">· {blockGroup.plots.length} dari kapasitas {blockGroup.block.capacity}</span>
                 </h3>
               </div>
-              <div class="space-y-3">
-                {#each plotRows(blockGroup.plots) as row (row.index)}
-                  <div>
-                    <p class="mb-1.5 text-[0.6875rem] font-bold text-muted">{row.label}</p>
-                    <div class="grid grid-cols-5 gap-2 sm:grid-cols-10">
-                      {#each row.plots as plot (plot.id)}
+              <div class="grid grid-cols-2 gap-2 sm:gap-3">
+                {#each plotColumns(blockGroup.plots) as column (column.index)}
+                  <div class="min-w-0">
+                    <p class="mb-1.5 text-[0.6875rem] font-bold text-muted">{column.label}</p>
+                    <div class="grid grid-cols-1 gap-2">
+                      {#each column.plots as plot (plot.id)}
                         <button
                           type="button"
                           class="plot-cell"

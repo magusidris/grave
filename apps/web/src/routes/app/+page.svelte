@@ -51,7 +51,7 @@
   }
 </script>
 
-<svelte:head><title>Dashboard · Pusara</title></svelte:head>
+<svelte:head><title>Dashboard | Pusara</title></svelte:head>
 
 <!-- Kepala -->
 <header class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">

@@ -71,6 +71,14 @@
     scroll-behavior: smooth;
   }
 
+  /* Desktop di atas FHD 1920px: skala root fluid agar 2K/QHD dan 4K/UHD proporsional
+     (2560px = 21.33px, 3840px = 32px) tanpa memperkecil UI atau melebar tanpa batas. */
+  @media (min-width: 1921px) {
+    html {
+      font-size: clamp(1rem, 0.8334vw, 2rem);
+    }
+  }
+
   body {
     @apply bg-ivory font-sans text-ink antialiased;
     font-feature-settings: "ss01" 1;
@@ -270,7 +278,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  @media (max-width: 767px) {
+  @media (width < 48rem) {
     .table-shell {
       @apply border-0 bg-transparent;
     }
@@ -498,11 +506,11 @@
 
   /* ---------- Hero / decorative ---------- */
   .hero-frame {
-    border-radius: 20px;
+    border-radius: 1.25rem;
   }
   .paper-grain {
     background-image: radial-gradient(rgb(28 42 36 / 0.045) 1px, transparent 1px);
-    background-size: 18px 18px;
+    background-size: 1.125rem 1.125rem;
   }
   .route-progress {
     @apply pointer-events-none fixed inset-x-0 top-0 z-[80] h-0.5 overflow-hidden;

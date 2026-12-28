@@ -153,7 +153,7 @@
   }
 </script>
 
-<svelte:head><title>Tipe Kavling · Pusara</title></svelte:head>
+<svelte:head><title>Tipe Kavling | Pusara</title></svelte:head>
 
 <header class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
   <div>

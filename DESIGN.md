@@ -131,7 +131,7 @@ Tidak ada frontend untuk customer. Web admin hanya diakses lewat Tailscale (`gra
 | Rute | Isi |
 |---|---|
 | `/app` | Dashboard: ringkasan kavling, pesanan aktif, piutang, tagihan jatuh tempo, aktivitas terbaru |
-| `/app/kavling` | Peta kavling per klaster/blok (2 baris x 10 kavling: baris 1 Medium, baris 2 Large), kartu ringkasan dan tab status tampilan (Tersedia, Dipesan, Proses Pembayaran, Lunas, Diblokir), filter, tambah kavling batch, blokir/buka, ubah tipe; modal detail memuat ringkasan pembayaran, pembayaran pending, daftar invoice, dan riwayat pesanan |
+| `/app/kavling` | Peta kavling per klaster/blok (2 kolom vertikal x 10 kavling dibaca atas ke bawah: kolom 1 Medium 001–010, kolom 2 Large 011–020; blok A dan B sejajar pada `xl`), kartu ringkasan dan tab status tampilan (Tersedia, Dipesan, Proses Pembayaran, Lunas, Diblokir), filter, tambah kavling batch, blokir/buka, ubah tipe; modal detail memuat ringkasan pembayaran, pembayaran pending, daftar invoice, dan riwayat pesanan |
 | `/app/tipe-kavling` | Daftar tipe kavling (nama, harga, ukuran, status aktif), tambah/ubah, nonaktifkan |
 | `/app/pelanggan` | Daftar pelanggan (aktif/arsip), pencarian; `/baru` formulir pelanggan lengkap dengan kontak darurat; `/[id]` detail, ubah, arsipkan |
 | `/app/pemesanan` | Tab **Pesanan** (filter status, cari) dan **Permintaan publik** (ubah status jadi `contacted` atau `closed`; `converted` terisi otomatis saat permintaan dikonversi menjadi pesanan) |
@@ -172,9 +172,12 @@ Tidak ada frontend untuk customer. Web admin hanya diakses lewat Tailscale (`gra
 
 ## 8. Responsif
 
-- Breakpoint Tailwind mengikuti default: `sm` 640px, `md` 768px, `lg` 1024px.
-- Di bawah 768px: tabel menjadi kartu, filter menjadi grid 1 kolom, tombol aksi menyusun penuh atau `flex-wrap`, sidebar menjadi drawer.
-- Diuji tanpa overflow horizontal pada 390px dan 1440px untuk rute admin dan Settings personal (lihat `README.md` bagian verifikasi).
+- **Target resolusi desktop**: FHD 1920×1080, 1920×1200, 2K/QHD 2560×1440, 2560×1600, 4K/UHD 3840×2160, 3840×2400. Mobile 390px dan tablet tetap didukung.
+- `app.css` menskalakan root `font-size` secara fluid di atas 1920px: `clamp(1rem, 0.8334vw, 2rem)` — 2560px menjadi 21.33px, 3840px menjadi 32px. Seluruh satuan `rem` (sidebar, tipografi, tabel, modal, tombol) ikut proporsional; konten utama dibatasi `max-w-7xl` agar tidak melebar berlebihan di 4K.
+- Lebar/tinggi layout memakai satuan relatif (`rem`, `vw`, `dvh`, `min()`, `clamp()`); jangan memakai `px` tetap untuk sidebar, grid, atau modal. Sidebar collapsed memakai `w-19` (4.75rem) dan offset `lg:pl-19`.
+- Breakpoint Tailwind mengikuti default: `sm` 40rem, `md` 48rem, `lg` 64rem, `xl` 80rem (di bawah 768px atau 48rem: tabel menjadi kartu, filter menjadi grid 1 kolom, tombol aksi menyusun penuh atau `flex-wrap`, sidebar menjadi drawer).
+- Peta kavling: 1 blok adalah 2 kolom vertikal × 10 kavling (kolom 1 Medium 001–010, kolom 2 Large 011–020) dibaca atas ke bawah; blok A dan B tampil sejajar pada `xl`.
+- Diuji tanpa overflow horizontal, teks terpotong, atau dialog keluar viewport pada 390px, 1440px, dan keenam resolusi desktop di atas untuk rute admin, Settings personal, `/masuk`, serta mockup `design/canvas.html` (lihat `README.md` bagian verifikasi).
 
 ## 9. Nada Tulisan
 

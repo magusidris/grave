@@ -289,7 +289,7 @@ Tidak ada frontend untuk customer; web admin hanya diakses staf lewat Tailscale.
 
 | ID | Kebutuhan |
 |---|---|
-| FR-PLOT-01 | Peta kavling menampilkan kavling per klaster dan blok dalam 2 baris x 10 kavling, dengan warna status tampilan (Tersedia, Dipesan, Proses Pembayaran, Lunas, Diblokir) yang disertai teks atau label |
+| FR-PLOT-01 | Peta kavling menampilkan kavling per klaster dan blok dalam 2 kolom vertikal x 10 kavling (kolom 1 Medium 001-010, kolom 2 Large 011-020 dibaca atas ke bawah; tata letak lapangan tetap 2 baris x 10), dengan warna status tampilan (Tersedia, Dipesan, Proses Pembayaran, Lunas, Diblokir) yang disertai teks atau label |
 | FR-PLOT-02 | Filter klaster, blok, status tampilan, dan pencarian kode; klik kavling menampilkan detail, ringkasan pembayaran (total, dibayar, sisa, pending, overdue), daftar invoice, riwayat pesanan, dan aksi sesuai status |
 | FR-PLOT-03 | Tambah kavling batch: pilih klaster, blok, tipe, jumlah; kode dibuat otomatis; kapasitas blok dicek |
 | FR-PLOT-04 | Blokir kavling `available` dengan alasan; buka blokir menjadi `available` |
@@ -387,7 +387,10 @@ Admin (prefix `/app`, wajib login):
 
 ### 7.3 Perilaku responsif
 
+- Target resolusi desktop wajib: FHD 1920×1080, 1920×1200, 2K/QHD 2560×1440, 2560×1600, 4K/UHD 3840×2160, 3840×2400; mobile 390px dan tablet tetap didukung.
+- Di atas 1920px root `font-size` diskalakan fluid (`clamp(1rem, 0.8334vw, 2rem)`) sehingga seluruh UI proporsional pada 2K/QHD dan 4K/UHD; konten utama dibatasi `max-w-7xl`. Lebar/tinggi layout memakai satuan relatif (`rem`, `vw`, `dvh`), bukan `px` tetap.
 - Navigasi admin memakai sidebar pada layar 1024px ke atas; pada layar lebih kecil sidebar menjadi `drawer` yang dibuka dari `topbar`. `sidebar toggle` berada di `topbar` dekat `breadcrumb`. Item aktif ditandai bentuk dan bobot, bukan hanya warna.
+- Peta kavling menampilkan 1 blok sebagai 2 kolom vertikal x 10 kavling (kolom 1 Medium, kolom 2 Large) dibaca atas ke bawah; blok A dan B sejajar pada `xl`.
 - Tabel admin berubah menjadi kartu bertumpuk di bawah 768px; tidak ada scroll horizontal pada halaman. Tabel dengan banyak kolom boleh memiliki pembungkus gulir internal hanya untuk data perbandingan.
 - Semua target sentuh minimal 44 x 44px. Dialog dapat ditutup dengan Escape dan klik backdrop. Fokus terlihat jelas.
 - Form memakai `novalidate`; validasi dilakukan di klien dan server dengan pesan di bawah field, bukan balon validasi bawaan browser.
@@ -643,7 +646,7 @@ Sapuan tagihan idempoten dan aman dijalankan berulang. Booking tanpa pembayaran 
 | Ketersediaan | Readiness check gagal jika DB melalui PgBouncer atau Redis tidak dapat dijangkau |
 | Keamanan | Tidak ada temuan kritis atau tinggi terbuka sebelum produksi; dependency di-audit sebelum rilis |
 | Aksesibilitas | Kontras teks memenuhi WCAG AA, navigasi keyboard penuh, dialog dapat ditutup Escape, target sentuh minimal 44px |
-| Responsif | Diuji pada 360px, 768px, 1024px, 1440px tanpa overflow horizontal |
+| Responsif | Diuji tanpa overflow horizontal pada 390px dan 1440px; target desktop wajib 1920×1080, 1920×1200, 2560×1440, 2560×1600, 3840×2160, 3840×2400 (286/286 cek Playwright lulus) |
 | Backup | Dump PostgreSQL harian dengan retensi 14 hari di produksi; prosedur restore diuji sebelum go-live |
 | Observability | Log JSON untuk startup, shutdown, error tak tertangani (dengan `requestId`), dan job worker; header `x-request-id` di setiap respons; `GET /api/health` (liveness) dan `GET /api/health/ready` (database + Redis). Access log per permintaan (metode, path, status, durasi) belum ada di R1 dan menjadi target lanjutan |
 | Kualitas kode | `tsc --noEmit` bersih, `svelte-check` 0 error (68 warning `state_referenced_locally`), build produksi berhasil, 46 test API lulus |
@@ -734,7 +737,8 @@ Contoh lokal tetap tersedia di `docker-compose.yml` root dan `.env.example` (pos
 
 - **Health**: `GET /api/health/ready` melaporkan `{"status":"ready","checks":{"database":true,"redis":true}}`. Setelah infrastruktur di-restart, beri waktu 2–3 detik agar koneksi Redis API pulih.
 - **Worker BullMQ**: `bun run dev:worker` mendaftarkan scheduler `billing-sweep-schedule` dan menjalankan satu job sapuan saat start; `bun run job:sweep` menjalankan sapuan manual. Hasil verifikasi worker dicatat di `README.md`.
-- **QA Playwright (Chromium)**: rute admin dan pengaturan situs (developer dan Manajer) pada desktop 1440px dan mobile 390px — 0 error console, 0 overflow horizontal. QA Settings personal `settings_qa.py`: 49/50 cek lulus (satu-satunya FAIL adalah assertion console error dari tes negatif password salah yang disengaja): tabs, setup QR + setup key, enable 6 digit, 8 recovery codes, regenerate, disable, Appearance Light/Dark/System tersimpan dan diterapkan sebelum render, `user dropdown`, `Log out`.
+- **QA Playwright (Chromium)**: rute admin dan pengaturan situs (developer dan Manajer) pada desktop 1440px dan mobile 390px - 0 error console, 0 overflow horizontal. QA Settings personal `settings_qa.py`: 49/50 cek lulus (satu-satunya FAIL adalah assertion console error dari tes negatif password salah yang disengaja): tabs, setup QR + setup key, enable 6 digit, 8 recovery codes, regenerate, disable, Appearance Light/Dark/System tersimpan dan diterapkan sebelum render, `user dropdown`, `Log out`.
+- **QA resolusi & peta kavling vertikal (Playwright)**: 286/286 cek lulus pada 1920×1080, 1920×1200, 2560×1440, 2560×1600, 3840×2160, 3840×2400, 1440×900, dan 390×844 - rute admin dan `/masuk` tanpa overflow horizontal, root font 16px (FHD) / 21.33px (2K/QHD) / 32px (4K/UHD), `sidebar` collapsed 4.75rem, `user dropdown` dan dialog kavling di dalam viewport, peta kavling 2 kolom vertikal x 10 baris, blok A/B sejajar di desktop, 0 error console. Canvas `design/canvas.html` via `file://`: 36/36 cek lulus pada 1440px dan 390px untuk mockup kavling vertikal.
 - **Canvas `design/canvas.html`**: diuji Playwright lewat `file://` pada 1440px dan 390px — 85 cek PASS, 0 gagal, 0 console/page error: 6 tab, arsitektur, 7 skenario alur, simulator DP/tenor, 20 entitas ERD, 6 layar UI (dashboard, kavling, pesanan, tagihan, pengaturan, settings; semuanya ber-tag Tailscale), tab Settings, navigasi keyboard.
 - **Skrip infrastruktur**: `scripts/dev-up.ps1` / `dev-down.ps1` diuji siklus stop → start; `/api/health/ready` kembali `ready`.
 
@@ -742,7 +746,7 @@ Contoh lokal tetap tersedia di `docker-compose.yml` root dan `.env.example` (pos
 
 - Login (termasuk langkah verifikasi 2FA), dashboard, peta kavling, tambah kavling, buat pelanggan, buat pesanan cicilan, catat pembayaran, konfirmasi pembayaran, lihat laporan, ekspor CSV, Settings personal (Profile, Password, Two-Factor Auth, Appearance), logout.
 - Akses admin hanya lewat `https://grave-admin.tail37d551.ts.net` (tailnet); API publik `https://api.grave.web.id/api/health/ready` siap; `grave.web.id` tanpa A record.
-- Tidak ada error console di halaman yang diuji; tidak ada overflow horizontal pada 390px dan 1440px (diuji); 360px, 768px, dan 1024px menjadi target uji rilis.
+- Tidak ada error console di halaman yang diuji; tidak ada overflow horizontal pada 390px, 1440px, dan keenam resolusi desktop wajib 1920×1080 sampai 3840×2400 (diuji).
 - `bun run typecheck` (tsc API bersih + svelte-check 0 error) dan `bun run build` berhasil.
 
 ### 14.4 Kriteria penerimaan R1

@@ -120,7 +120,7 @@
   let totalOutstanding = $derived(orders.reduce((sum, order) => sum + (order.status === "booking" || order.status === "active" ? order.outstanding : 0), 0));
 </script>
 
-<svelte:head><title>Pemesanan · Pusara</title></svelte:head>
+<svelte:head><title>Pemesanan | Pusara</title></svelte:head>
 
 <header class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
   <div>

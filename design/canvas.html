@@ -499,8 +499,8 @@
     .m-block-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 7px; }
     .m-block-head strong { font-family: var(--serif); font-size: 13.5px; font-weight: 600; }
     .m-block-head span { font-size: 9px; font-weight: 700; color: var(--muted); }
-    .m-plots { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
-    .m-plot-row + .m-plot-row { margin-top: 8px; }
+    .m-plot-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .m-plots { display: grid; grid-template-columns: 1fr; gap: 4px; }
     .m-row-label { margin-bottom: 4px; font-size: 8.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
     .pchip {
       display: flex; align-items: center; justify-content: center; min-height: 30px; padding: 2px;
@@ -671,7 +671,6 @@
     @media (max-width: 600px) {
       .wrap { padding: 0 14px; }
       .role-grid, .flow-list, .rule-grid, .erd-board { grid-template-columns: 1fr; }
-      .m-plots { grid-template-columns: repeat(5, minmax(0, 1fr)); }
       .m-amounts { grid-template-columns: 1fr 1fr; }
       .m-pubnav .m-navlinks { display: none; }
       .flow-stage { padding: 18px 16px; }
@@ -976,7 +975,7 @@
         <p class="eyebrow">Layar UI</p>
         <h2 class="sec-title">Enam layar kunci, satu bahasa visual.</h2>
         <p class="sec-lead">
-          Mockup statis dari workspace admin Pusara dengan data contoh yang konsisten (TPS · 4 klaster · 8 blok · 2 tipe · 160 kavling; 1 blok = 2 baris × 10 kavling).
+          Mockup statis dari workspace admin Pusara dengan data contoh yang konsisten (TPS · 4 klaster · 8 blok · 2 tipe · 160 kavling; 1 blok = 2 kolom vertikal × 10 kavling).
           Semua layar diakses lewat node Tailscale <span class="mono">grave-admin</span>; tidak ada layar customer publik. Beberapa layar dapat dicoba: klik petak kavling di peta
           (Tersedia, Dipesan, Proses Pembayaran, Lunas, Diblokir), ubah DP dan tenor di pemesanan baru, ganti tampilan peran di tagihan dan pengaturan, atau pindah tab di Settings personal.
         </p>
@@ -1092,9 +1091,10 @@
                 <div class="m-kavling-layout">
                   <div class="m-map">
                     <div class="m-block">
-                      <div class="m-block-head"><strong>Blok A</strong><span>2 baris × 10 · 20 kavling</span></div>
+                      <div class="m-block-head"><strong>Blok A</strong><span>2 kolom × 10 · 20 kavling</span></div>
+                      <div class="m-plot-cols">
                       <div class="m-plot-row">
-                        <div class="m-row-label">Baris 1 · Medium 120 × 200 cm · Rp 7.500.000</div>
+                        <div class="m-row-label">Kolom 1 · Medium 120 × 200 cm · Rp 7.500.000</div>
                         <div class="m-plots" data-block="A" data-row="1">
                           <button type="button" class="pchip" data-status="paid" data-code="TPS-ASK-A-001" data-type="Medium" data-size="120 × 200 cm" data-price="7500000" data-note="ORD-2026-0001 · Lunas · H. Muhammad Yusuf Rahman. Pemakaman Hj. Siti Maryam tercatat." aria-pressed="true">001</button>
                           <button type="button" class="pchip" data-status="available" data-code="TPS-ASK-A-002" data-type="Medium" data-size="120 × 200 cm" data-price="7500000" data-note="Belum ada pesanan. Siap dipesan." aria-pressed="false">002</button>
@@ -1109,7 +1109,7 @@
                         </div>
                       </div>
                       <div class="m-plot-row">
-                        <div class="m-row-label">Baris 2 · Large 150 × 200 cm · Rp 9.000.000</div>
+                        <div class="m-row-label">Kolom 2 · Large 150 × 200 cm · Rp 9.000.000</div>
                         <div class="m-plots" data-block="A" data-row="2">
                           <button type="button" class="pchip" data-status="available" data-code="TPS-ASK-A-011" data-type="Large" data-size="150 × 200 cm" data-price="9000000" data-note="Belum ada pesanan. Siap dipesan." aria-pressed="false">011</button>
                           <button type="button" class="pchip" data-status="available" data-code="TPS-ASK-A-012" data-type="Large" data-size="150 × 200 cm" data-price="9000000" data-note="Belum ada pesanan. Siap dipesan." aria-pressed="false">012</button>
@@ -1123,11 +1123,13 @@
                           <button type="button" class="pchip" data-status="available" data-code="TPS-ASK-A-020" data-type="Large" data-size="150 × 200 cm" data-price="9000000" data-note="Belum ada pesanan. Siap dipesan." aria-pressed="false">020</button>
                         </div>
                       </div>
+                      </div>
                     </div>
                     <div class="m-block">
-                      <div class="m-block-head"><strong>Blok B</strong><span>2 baris × 10 · 20 kavling</span></div>
+                      <div class="m-block-head"><strong>Blok B</strong><span>2 kolom × 10 · 20 kavling</span></div>
+                      <div class="m-plot-cols">
                       <div class="m-plot-row">
-                        <div class="m-row-label">Baris 1 · Medium 120 × 200 cm · Rp 7.500.000</div>
+                        <div class="m-row-label">Kolom 1 · Medium 120 × 200 cm · Rp 7.500.000</div>
                         <div class="m-plots" data-block="B" data-row="1">
                           <button type="button" class="pchip" data-status="available" data-code="TPS-ASK-B-001" data-type="Medium" data-size="120 × 200 cm" data-price="7500000" data-note="Belum ada pesanan. Siap dipesan." aria-pressed="false">001</button>
                           <button type="button" class="pchip" data-status="available" data-code="TPS-ASK-B-002" data-type="Medium" data-size="120 × 200 cm" data-price="7500000" data-note="Belum ada pesanan. Siap dipesan." aria-pressed="false">002</button>
@@ -1142,7 +1144,7 @@
                         </div>
                       </div>
                       <div class="m-plot-row">
-                        <div class="m-row-label">Baris 2 · Large 150 × 200 cm · Rp 9.000.000</div>
+                        <div class="m-row-label">Kolom 2 · Large 150 × 200 cm · Rp 9.000.000</div>
                         <div class="m-plots" data-block="B" data-row="2">
                           <button type="button" class="pchip" data-status="reserved" data-code="TPS-ASK-B-011" data-type="Large" data-size="150 × 200 cm" data-price="9000000" data-note="ORD-2026-0008 · Dipesan · Cicilan 12 bulan: DP Rp 3.000.000 lunas, 2 angsuran @Rp 500.000 lunas, sisa Rp 5.000.000 · Sitti Aminah." aria-pressed="false">011</button>
                           <button type="button" class="pchip" data-status="available" data-code="TPS-ASK-B-012" data-type="Large" data-size="150 × 200 cm" data-price="9000000" data-note="Belum ada pesanan. Siap dipesan." aria-pressed="false">012</button>
@@ -1155,6 +1157,7 @@
                           <button type="button" class="pchip" data-status="available" data-code="TPS-ASK-B-019" data-type="Large" data-size="150 × 200 cm" data-price="9000000" data-note="Belum ada pesanan. Siap dipesan." aria-pressed="false">019</button>
                           <button type="button" class="pchip" data-status="blocked" data-code="TPS-ASK-B-020" data-type="Large" data-size="150 × 200 cm" data-price="9000000" data-note="Diblokir sementara: perbaikan saluran drainase." aria-pressed="false">020</button>
                         </div>
+                      </div>
                       </div>
                     </div>
                   </div>
@@ -2618,7 +2621,7 @@ RETURNING value</code>
       const ADMIN_ORIGIN = "grave-admin.tail37d551.ts.net";
       const UI_SCREENS = [
         { id: "dashboard", label: "Ringkasan operasional", url: ADMIN_ORIGIN + "/app", tag: "Tailscale", caption: "<strong>Ringkasan operasional.</strong> Sidebar mengikuti grup nyata (Ringkasan, Operasional, Keuangan, Sistem) dengan kartu situs dan kartu user di bawah; topbar memuat tombol <span class=\"mono\">Collapse sidebar</span>, breadcrumb, dan badge site code." },
-        { id: "kavling", label: "Peta kavling", url: ADMIN_ORIGIN + "/app/kavling", tag: "Tailscale", caption: "<strong>Peta kavling.</strong> Satu blok = 2 baris × 10 kavling: baris 1 Medium 120 × 200 cm (Rp 7.500.000), baris 2 Large 150 × 200 cm (Rp 9.000.000). Warna petak mengikuti status tampilan (Tersedia, Dipesan, Proses Pembayaran, Lunas, Diblokir) yang dihitung dari status kavling dan pembayaran. Klik petak untuk melihat detail di panel kanan; blokir hanya untuk kavling tersedia." },
+        { id: "kavling", label: "Peta kavling", url: ADMIN_ORIGIN + "/app/kavling", tag: "Tailscale", caption: "<strong>Peta kavling.</strong> Satu blok = 2 kolom vertikal × 10 kavling: kolom 1 Medium 120 × 200 cm (Rp 7.500.000), kolom 2 Large 150 × 200 cm (Rp 9.000.000). Warna petak mengikuti status tampilan (Tersedia, Dipesan, Proses Pembayaran, Lunas, Diblokir) yang dihitung dari status kavling dan pembayaran. Klik petak untuk melihat detail di panel kanan; blokir hanya untuk kavling tersedia." },
         { id: "pesanan", label: "Pemesanan baru", url: ADMIN_ORIGIN + "/app/pemesanan/baru", tag: "Tailscale", caption: "<strong>Pemesanan baru.</strong> Ubah skema, DP, atau tenor; ringkasan di kanan dihitung dengan aturan yang sama seperti API." },
         { id: "tagihan", label: "Detail tagihan", url: ADMIN_ORIGIN + "/app/tagihan/8f3c2d1e", tag: "Tailscale", caption: "<strong>Detail tagihan.</strong> Ganti tampilan Manajer / Keuangan untuk melihat aksi yang tersedia bagi tiap peran." },
         { id: "pengaturan", label: "Pengaturan", url: ADMIN_ORIGIN + "/app/pengaturan", tag: "Tailscale", caption: "<strong>Pengaturan.</strong> Pengaturan lokasi (site): Manajer dapat mengubah klaster dan blok; profil lokasi, rekening, pengguna, dan referensi hanya untuk Owner atau Developer." },

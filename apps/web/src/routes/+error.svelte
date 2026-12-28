@@ -14,7 +14,7 @@
   let title = $derived(status === 404 ? "Halaman tidak ditemukan" : status === 403 ? "Akses ditolak" : "Ada yang tidak beres");
 </script>
 
-<svelte:head><title>{status} · Pusara</title></svelte:head>
+<svelte:head><title>Error {status} | Pusara</title></svelte:head>
 
 <main class="flex min-h-dvh flex-col items-center justify-center bg-ivory px-4 py-16 text-center">
   <a href="/app" aria-label="Pusara - Dashboard" class="mb-8">

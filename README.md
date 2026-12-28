@@ -103,7 +103,7 @@ Mematikan infrastruktur: `.\scripts\dev-down.ps1` (hanya cluster proyek `.local\
 | Manajer | `manajer@pusarasejahtera.id` | `Pusara2026!` | Operasional; pembayaran yang dicatat berstatus `pending` |
 | Keuangan | `keuangan@pusarasejahtera.id` | `Pusara2026!` | Mencatat pembayaran langsung `confirmed`, konfirmasi/tolak/void, audit log |
 
-Halaman `/masuk` menyediakan tombol isi akun demo hanya saat mode pengembangan (`showDemoAccounts`). Seed selalu mengisi data master: 4 klaster, 8 blok (masing-masing 2 baris x 10 kavling), 160 kavling. Di non-produksi (atau bila `SEED_DEMO_DATA=true`) seed juga mengisi data contoh: 12 pelanggan, 15 pesanan, 4 permintaan booking, tagihan dan pembayaran dengan berbagai status (Lunas, Dipesan, Proses Pembayaran, Diblokir). Di produksi data contoh dilewati.
+Halaman `/masuk` menyediakan tombol isi akun demo hanya saat mode pengembangan (`showDemoAccounts`). Seed selalu mengisi data master: 4 klaster, 8 blok (masing-masing 2 baris lapangan x 10 kavling; peta UI menampilkan 2 kolom vertikal x 10), 160 kavling. Di non-produksi (atau bila `SEED_DEMO_DATA=true`) seed juga mengisi data contoh: 12 pelanggan, 15 pesanan, 4 permintaan booking, tagihan dan pembayaran dengan berbagai status (Lunas, Dipesan, Proses Pembayaran, Diblokir). Di produksi data contoh dilewati.
 
 ## Docker Compose
 
@@ -145,7 +145,7 @@ Alur start: `postgres` (init membuat role `pusara_app` lewat `infra/postgres/ini
 
 **Akses** — web admin hanya untuk staf, login `/masuk`, sesi Redis 12 jam, redirect `/` → `/app`. Tidak ada frontend customer; API `POST /api/public/booking-requests` tetap tersedia untuk formulir eksternal (kode `REQ-YYYY-NNNN`) tanpa membocorkan data pelanggan.
 
-**Operasional** — dashboard; peta kavling per klaster/blok 2 baris x 10 kavling dengan 5 status tampilan (Tersedia, Dipesan, Proses Pembayaran, Lunas, Diblokir); tipe kavling; pelanggan dengan kontak darurat dan arsip; permintaan booking; pesanan penuh atau cicilan (DP minimal 10% dibulatkan ke atas kelipatan Rp 1.000, tenor 1–36, simulasi jadwal); pembatalan pesanan beralasan.
+**Operasional** - dashboard; peta kavling per klaster/blok 2 kolom vertikal x 10 kavling (Medium 001-010, Large 011-020; blok A/B sejajar di layar `xl`) dengan 5 status tampilan (Tersedia, Dipesan, Proses Pembayaran, Lunas, Diblokir); tipe kavling; pelanggan dengan kontak darurat dan arsip; permintaan booking; pesanan penuh atau cicilan (DP minimal 10% dibulatkan ke atas kelipatan Rp 1.000, tenor 1–36, simulasi jadwal); pembatalan pesanan beralasan.
 
 **Keuangan** — tagihan penuh/DP/angsuran dengan status `issued`, `partially_paid`, `paid`, `overdue`, `void`; pencatatan pembayaran (`Idempotency-Key` wajib, anti-overpayment, parsial hanya untuk angsuran, tanggal tidak boleh di masa depan); verifikasi `pending` → `confirmed`/`rejected`; void beralasan; laporan penerimaan, piutang, umur piutang, pesanan baru per klaster & tipe; ekspor CSV.
 
@@ -221,6 +221,8 @@ Deploy dijalankan otomatis saat push ke `main` (atau `workflow_dispatch`). Runbo
 | Sapuan manual (`bun run job:sweep`) | berjalan (`billing_sweep_done`, `touchedOrders` 1 pada data demo) |
 | QA Settings personal (Playwright) | 49/50 cek lulus (satu-satunya FAIL adalah assertion console error dari tes negatif password salah yang disengaja): tabs Profile/Password/Two-Factor Auth/Appearance, setup QR + setup key, enable 6 digit, 8 recovery codes, regenerate, disable, tema Light/Dark/System tersimpan dan diterapkan sebelum render, user dropdown + Log out, 1440px dan 390px |
 | QA browser admin (Playwright) | dashboard, kavling 2x10 5 state, pengaturan situs, alur pengaturan developer dan Manajer: tanpa error console, tanpa overflow horizontal di 1440px dan 390px |
+| QA resolusi & peta kavling vertikal (Playwright) | 286/286 cek lulus pada 1920×1080, 1920×1200, 2560×1440, 2560×1600, 3840×2160, 3840×2400, 1440×900, dan 390×844: semua rute admin + `/masuk` tanpa overflow horizontal, root font 16px (FHD) / 21.33px (2K/QHD) / 32px (4K/UHD), sidebar collapsed 4.75rem, user dropdown dan dialog kavling di dalam viewport, peta kavling 2 kolom vertikal × 10 baris, blok A/B sejajar di desktop, tanpa console error |
+| QA canvas `design/canvas.html` peta vertikal (Playwright `file://`) | 36/36 cek lulus pada 1440px dan 390px: mockup kavling 2 blok × 2 kolom vertikal × 10 chip, label Kolom 1/2, klik chip memperbarui panel detail, tanpa overflow dan console error |
 | Canvas `design/canvas.html` (Playwright via `file://`) | 85 cek PASS, 0 gagal, 0 console/page error (1440px dan 390px): 20 entitas ERD, 6 layar UI (dashboard, kavling, pesanan, tagihan, pengaturan, settings semuanya ber-tag Tailscale), alur + simulator, tab Settings, keyboard |
 | `scripts/dev-up.ps1` / `dev-down.ps1` | siklus stop → start teruji; `/api/health/ready` kembali `ready` |
 

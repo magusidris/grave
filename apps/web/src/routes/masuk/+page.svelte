@@ -111,7 +111,7 @@
 </script>
 
 <svelte:head>
-  <title>Masuk Staf · Pusara</title>
+  <title>Masuk Staf | Pusara</title>
   <meta name="robots" content="noindex" />
 </svelte:head>
 

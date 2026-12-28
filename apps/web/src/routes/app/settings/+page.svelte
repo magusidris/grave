@@ -310,7 +310,7 @@
   }
 </script>
 
-<svelte:head><title>Settings · Pusara</title></svelte:head>
+<svelte:head><title>Settings | Pusara</title></svelte:head>
 
 <header>
   <p class="eyebrow">Akun</p>

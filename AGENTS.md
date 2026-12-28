@@ -76,7 +76,7 @@ Semua perintah dari root repositori.
 - State tab/filter mengikuti `data` dari server load; perubahan filter ringan memakai `history.replaceState` agar URL dapat dibagikan tanpa menumpuk riwayat.
 - Setelah mutasi yang mempengaruhi layout (profil situs, rekening), panggil `invalidateAll()` dari `$app/navigation` agar data `+layout.server.ts` segar.
 - Gaya: token dan kelas komponen di `src/app.css` (lihat `DESIGN.md`). Jangan menambah warna di luar token; jangan memakai `@apply` untuk kelas kustom yang tidak dikenal Tailwind (mis. `.tabular` — tulis properti CSS langsung).
-- Judul halaman memakai `<svelte:head><title>… · Pusara</title></svelte:head>`.
+- Judul halaman memakai `<svelte:head><title>… | Pusara</title></svelte:head>`.
 - Akses admin: `data.user` (`id`, `name`, `email`, `role`) dan `data.site` tersedia di semua halaman anak `/app` dari `+layout.server.ts`.
 - **Hanya ada area kerja admin**: tidak ada route publik untuk customer. `/` redirect 307 ke `/app`; `/masuk` memuat tombol akun demo hanya saat mode pengembangan (`data.showDemoAccounts`).
 - **Pola UI global**:
@@ -88,6 +88,8 @@ Semua perintah dari root repositori.
   - `page transition` memakai fade + geser pendek 120–200ms (`.page-enter`); `dropdown`, `modal`, dan `tooltip` memakai transisi singkat; `prefers-reduced-motion: reduce` dihormati. Jangan menambah ornamen atau loop yang mengalihkan perhatian.
   - Tanggal dan waktu di UI diformat mengikuti timezone perangkat klien (`$lib/format.ts`); database dan server tetap UTC.
 - `Modal.svelte` memakai `aria-label="Close"` untuk tombol tutup; ikon dari `ICONS` (`$lib/icons.ts`).
+- **Resolusi desktop wajib**: 1920×1080, 1920×1200, 2560×1440, 2560×1600, 3840×2160, 3840×2400. `app.css` menskalakan root `font-size` secara fluid di atas 1920px (`clamp(1rem, 0.8334vw, 2rem)`) sehingga 2K/QHD dan 4K/UHD proporsional; konten utama dibatasi `max-w-7xl`. Jangan memakai `px` tetap untuk sidebar, grid, atau modal — pakai skala `rem`/`vw`/`dvh`. Verifikasi tanpa overflow horizontal, teks terpotong, atau dialog keluar viewport di keenam resolusi.
+- **Peta kavling vertikal**: 1 blok tampil sebagai 2 kolom vertikal × 10 kavling (kolom 1 Medium 001–010, kolom 2 Large 011–020) dibaca atas ke bawah; blok A dan B sejajar pada `xl`. Tata letak lapangan di seed tetap 2 baris × 10 kavling.
 
 ## Basis Data
 
@@ -96,7 +98,7 @@ Semua perintah dari root repositori.
 - Partial unique index `orders_one_active_per_plot` pada `orders(plot_id)` untuk status aktif (`booking`, `active`, `completed`); satu pesanan hanya satu kavling, harga tipe di-snapshot ke pesanan (`orders.unit_price`, `orders.plot_type_name`).
 - Status kavling: `available`, `reserved`, `sold`, `blocked`. Status pembayaran: `pending`, `confirmed`, `rejected`, `voided` (label UI "Void"); invoice memakai `void`.
 - Status tampilan petak di UI (derived, tanpa status DB baru): `available` Tersedia, `reserved` Dipesan, `payment` Proses Pembayaran (ada payment `pending` pada invoice non-void order aktif), `paid` Lunas (`sold` atau order `completed`), `blocked` Diblokir. Dihitung di `GET /plots` (`displayStatus`, `billing`, `pendingPayment`) dan dipetakan di `$lib/format.ts` (`PLOT_DISPLAY_STATUS`, tone `plotDisplay`, `.plot-cell[data-state]`).
-- Tata letak seed: 4 klaster x 2 blok (A, B) x 20 kavling; 1 blok = 2 baris x 10 kavling, baris 1 (001–010) Medium 120 x 200 cm Rp 7.500.000, baris 2 (011–020) Large 150 x 200 cm Rp 9.000.000. Tipe `Family` nonaktif (migrasi `0002_plot_layout.sql`), kapasitas blok default 20.
+- Tata letak seed: 4 klaster x 2 blok (A, B) x 20 kavling; 1 blok = 2 baris lapangan x 10 kavling (baris 1: 001–010 Medium 120 x 200 cm Rp 7.500.000, baris 2: 011–020 Large 150 x 200 cm Rp 9.000.000). Peta `/app/kavling` menampilkan keduanya sebagai 2 kolom vertikal x 10 kavling. Tipe `Family` nonaktif (migrasi `0002_plot_layout.sql`), kapasitas blok default 20.
 - `code_sequences(key, value)` dengan `INSERT … ON CONFLICT DO UPDATE RETURNING`.
 - Hak akses role aplikasi (`DATABASE_APP_ROLE=pusara_app`) diberikan otomatis oleh `migrate.ts` setelah migrasi.
 
@@ -137,3 +139,4 @@ Akun developer (`nuxtcraft@gmail.com`) adalah akun teknis untuk studi kasus bisn
 - `data-theme` dipasang sebelum render oleh skrip inline di `app.html` agar tema tidak berkedip; jangan memindahkannya ke `onMount`.
 - API dev dengan `bun run --hot` tidak selalu memuat route baru; restart proses saat menambah file route.
 - Test 2FA memakai `TWO_FACTOR_KEY` di `tests/setup.ts`; jangan mengubahnya tanpa menjalankan ulang test (secret terenkripsi akan gagal didekripsi).
+- Root `font-size` di `app.css` diskalakan fluid di atas 1920px; jangan menimpa `html { font-size }` dari komponen dan jangan memakai `px` tetap untuk lebar/tinggi layout (pakai `rem`/`vw`/`dvh`), kecuali nilai dekoratif tipis seperti shadow atau border.

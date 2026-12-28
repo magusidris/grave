@@ -92,7 +92,7 @@
   }
 </script>
 
-<svelte:head><title>Tagihan · Pusara</title></svelte:head>
+<svelte:head><title>Tagihan | Pusara</title></svelte:head>
 
 <header class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
   <div>

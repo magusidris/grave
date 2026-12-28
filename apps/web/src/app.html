@@ -8,11 +8,17 @@
     <title>Pusara</title>
     <script>
       // Terapkan Appearance (Light/Dark/System) sebelum render pertama agar tidak berkedip.
+      // Tema gelap hanya untuk area dashboard (`/app`); landing dan `/masuk` selalu terang.
+      // Prefix daftar ini harus sama dengan DASHBOARD_PREFIXES di `$lib/theme.svelte.ts`.
       (function () {
         try {
           var stored = localStorage.getItem("psr-theme");
           var pref = stored === "light" || stored === "dark" || stored === "system" ? stored : "system";
-          var dark = pref === "dark" || (pref === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          var path = location.pathname;
+          var dashboard = path === "/app" || path.indexOf("/app/") === 0;
+          var dark =
+            dashboard &&
+            (pref === "dark" || (pref === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches));
           var root = document.documentElement;
           root.dataset.theme = dark ? "dark" : "light";
           root.dataset.themePreference = pref;
